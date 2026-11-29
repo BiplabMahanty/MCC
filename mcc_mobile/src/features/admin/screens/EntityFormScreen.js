@@ -25,16 +25,17 @@ import AdminHeader from '../components/AdminHeader';
 import TeacherFormHeader from '../components/TeacherFormHeader';
 import RelationSelectField from '../components/RelationSelectField';
 import entityConfigs from '../config/entityConfigs';
-import { uploadProfileImage } from '../services/adminApi';
+import { getEntityPassword, uploadProfileImage } from '../services/adminApi';
 import {
   useAdminEntity,
   useAdminOptions,
   useSaveAdminEntity,
 } from '../hooks/useAdminEntities';
+import { getCurrentAcademicSession } from '../../../utils/academicSession';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function initialValues(fields, record) {
+function initialValues(fields, record, entityType) {
   return Object.fromEntries(
     fields.map((field) => {
       let value = record?.[field.key];
@@ -64,7 +65,16 @@ function initialValues(fields, record) {
       } else if (field.type === 'boolean') {
         value = value ?? true;
       } else if (value === undefined || value === null) {
-        value = field.defaultValue ?? '';
+        // Auto-populate academicSession for batches on create
+        if (
+          field.key === 'academicSession' &&
+          entityType === 'batches' &&
+          !record
+        ) {
+          value = getCurrentAcademicSession();
+        } else {
+          value = field.defaultValue ?? '';
+        }
       } else {
         value = String(value);
       }
@@ -88,6 +98,8 @@ function validateValues(fields, values, editing) {
       errors[field.key] = `${field.label} is required.`;
     } else if (field.type === 'email' && text && !/^\S+@\S+\.\S+$/.test(text)) {
       errors[field.key] = 'Enter a valid email address.';
+    } else if (field.type === 'phone' && text && !/^\+?[\d\s-]{10,20}$/.test(text)) {
+      errors[field.key] = 'Enter a valid mobile number.';
     } else if (field.type === 'password' && text && text.length < 8) {
       errors[field.key] = 'Password must be at least 8 characters.';
     } else if (field.type === 'date' && text && !DATE_PATTERN.test(text)) {
@@ -135,7 +147,10 @@ function requestBody(fields, values, editing) {
         return [[field.key, null]];
       }
 
-      if (['batch', 'course', 'teacher', 'subject'].includes(field.type) && !trimmed) {
+      if (
+        ['batch', 'course', 'teacher', 'subject'].includes(field.type) &&
+        !trimmed
+      ) {
         return [[field.key, null]];
       }
 
@@ -189,7 +204,11 @@ function ImagePickerField({ label, value, onChange }) {
           style={imgStyles.button}
         >
           <Text style={imgStyles.buttonText}>
-            {uploading ? 'Uploading...' : value?.url ? 'Change photo' : 'Select photo'}
+            {uploading
+              ? 'Uploading...'
+              : value?.url
+                ? 'Change photo'
+                : 'Select photo'}
           </Text>
         </Pressable>
       </View>
@@ -231,15 +250,31 @@ function EntityForm({
   id,
 }) {
   const [values, setValues] = useState(() =>
-    initialValues(config.fields, record),
+    initialValues(config.fields, record, entityType),
   );
   const [errors, setErrors] = useState({});
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [loadingCurrentPassword, setLoadingCurrentPassword] = useState(false);
   const saveMutation = useSaveAdminEntity(entityType, id);
   const teacherForm = entityType === 'teachers';
+  const canRevealPassword =
+    editing && ['students', 'teachers'].includes(entityType);
 
   function updateValue(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  async function revealCurrentPassword() {
+    setLoadingCurrentPassword(true);
+    try {
+      const response = await getEntityPassword(entityType, id);
+      setCurrentPassword(response.data.password);
+    } catch (error) {
+      Alert.alert('Unable to reveal password', error.message);
+    } finally {
+      setLoadingCurrentPassword(false);
+    }
   }
 
   async function submit() {
@@ -334,7 +369,9 @@ function EntityForm({
               );
             }
 
-            if (['batch', 'course', 'teacher', 'subject'].includes(field.type)) {
+            if (
+              ['batch', 'course', 'teacher', 'subject'].includes(field.type)
+            ) {
               return (
                 <RelationSelectField
                   allowClear={!field.required}
@@ -351,9 +388,32 @@ function EntityForm({
 
             return (
               <View key={field.key} style={styles.fieldGroup}>
+                {field.type === 'password' && canRevealPassword ? (
+                  <View style={styles.currentPasswordGroup}>
+                    <AppInput
+                      editable={false}
+                      label="Current password"
+                      value={currentPassword || 'Hidden until revealed'}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={loadingCurrentPassword}
+                      onPress={revealCurrentPassword}
+                      style={styles.revealButton}
+                    >
+                      <Text style={styles.revealButtonText}>
+                        {loadingCurrentPassword
+                          ? 'Loading...'
+                          : currentPassword
+                            ? 'Refresh'
+                            : 'Reveal'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
                 <AppInput
                   autoCapitalize={
-                    ['email', 'password'].includes(field.type)
+                    ['email', 'password', 'phone'].includes(field.type)
                       ? 'none'
                       : 'sentences'
                   }
@@ -362,6 +422,8 @@ function EntityForm({
                   inputMode={
                     field.type === 'email'
                       ? 'email'
+                      : field.type === 'phone'
+                        ? 'tel'
                       : field.type === 'number'
                         ? 'numeric'
                         : 'text'
@@ -415,7 +477,10 @@ export default function EntityFormScreen({ navigation, route }) {
     'teachers',
     relationTypes.has('teacher'),
   );
-  const subjectsQuery = useAdminOptions('subjects', relationTypes.has('subject'));
+  const subjectsQuery = useAdminOptions(
+    'subjects',
+    relationTypes.has('subject'),
+  );
   const optionQueries = [
     { enabled: relationTypes.has('course'), query: coursesQuery },
     { enabled: relationTypes.has('batch'), query: batchesQuery },
@@ -496,6 +561,22 @@ const styles = StyleSheet.create({
   },
   fieldGroup: {
     gap: 5,
+  },
+  currentPasswordGroup: {
+    gap: 8,
+  },
+  revealButton: {
+    alignSelf: 'flex-start',
+    borderColor: colors.primary,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  revealButtonText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '800',
   },
   fieldHint: {
     color: colors.mutedText,

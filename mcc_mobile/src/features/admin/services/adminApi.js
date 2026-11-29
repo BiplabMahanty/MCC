@@ -39,6 +39,13 @@ export function getEntity(entityType, id, signal) {
   return apiRequest(`/admin/${entityType}/${id}`, { auth: true, signal });
 }
 
+export function getEntityPassword(entityType, id, signal) {
+  return apiRequest(`/admin/${entityType}/${id}/password`, {
+    auth: true,
+    signal,
+  });
+}
+
 export function createEntity(entityType, input) {
   return apiRequest(`/admin/${entityType}`, {
     method: 'POST',

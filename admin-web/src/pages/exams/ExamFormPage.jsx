@@ -15,6 +15,7 @@ import Badge from '../../components/ui/Badge';
 import Spinner from '../../components/ui/Spinner';
 import QuestionSetSelector from '../../components/ui/QuestionSetSelector';
 import client from '../../api/client';
+import { getCurrentAcademicSession } from '../../utils/academicSession';
 
 const EXAM_TYPES = [
   { value: 'practice', label: 'Practice' },
@@ -139,20 +140,13 @@ export default function ExamFormPage() {
   const { data: subjects = [] } = useSubjectOptions();
   const { data: teachers = [] } = useTeacherOptions();
 
-  const [questionSetId, setQuestionSetId] = useState('');
+  const [questionSetIds, setQuestionSetIds] = useState([]);
   const [teacherIds, setTeacherIds] = useState([]);
   const [negativeMarking, setNegativeMarking] = useState(false);
-  const [watchedSubjectId, setWatchedSubjectId] = useState('');
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm({
-    defaultValues: { negativeMarking: false, negativeMarks: 0 },
+    defaultValues: { negativeMarking: false, negativeMarks: 0, academicSession: getCurrentAcademicSession() },
   });
-
-  const subjectIdValue = watch('subjectId');
-
-  useEffect(() => {
-    setWatchedSubjectId(subjectIdValue || '');
-  }, [subjectIdValue]);
 
   useEffect(() => {
     if (!isEdit || !exam) return;
@@ -172,13 +166,13 @@ export default function ExamFormPage() {
       instructions: exam.instructions ?? '',
     });
     setNegativeMarking(exam.negativeMarking ?? false);
-    setQuestionSetId(exam.questionSetId?._id ?? exam.questionSetId ?? '');
+    setQuestionSetIds(exam.questionSetIds?.map((set) => set._id ?? set) ?? (exam.questionSetId ? [exam.questionSetId?._id ?? exam.questionSetId] : []));
     setTeacherIds(exam.teacherIds?.map((t) => t._id ?? t) ?? []);
   }, [isEdit, exam]);
 
   const onSubmit = async (values) => {
-    if (!questionSetId) {
-      toast.error('Select a question set.');
+    if (!questionSetIds.length) {
+      toast.error('Select at least one question set.');
       return;
     }
     try {
@@ -190,9 +184,10 @@ export default function ExamFormPage() {
         negativeMarks: Number(values.negativeMarks ?? 0),
         startTime: new Date(values.startTime).toISOString(),
         endTime: new Date(values.endTime).toISOString(),
-        questionSetId,
+        questionSetIds,
         teacherIds,
       };
+      if (!payload.subjectId) delete payload.subjectId;
       if (isEdit) {
         await updateExam.mutateAsync({ id, data: payload });
         toast.success('Exam updated.');
@@ -235,8 +230,8 @@ export default function ExamFormPage() {
               {...register('academicSession', { required: 'Session is required' })} />
             <Select label="Batch *" options={batchOptions} placeholder="Select batch" error={errors.batchId?.message}
               {...register('batchId', { required: 'Batch is required' })} />
-            <Select label="Subject *" options={subjectOptions} placeholder="Select subject" error={errors.subjectId?.message}
-              {...register('subjectId', { required: 'Subject is required' })} />
+            <Select label="Primary Subject (optional)" options={subjectOptions} placeholder="All selected question-set subjects"
+              {...register('subjectId')} />
           </div>
           <MultiSelect label="Assign Teachers" options={teacherOptions} value={teacherIds} onChange={setTeacherIds} max={10} placeholder="Select teachers..." />
         </div>
@@ -283,10 +278,11 @@ export default function ExamFormPage() {
 
         {/* Question Set */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-text-primary">Question Set</h2>
-          <QuestionSetSelector value={questionSetId} onChange={setQuestionSetId} subjectId={watchedSubjectId} />
-          {!questionSetId && (
-            <p className="text-xs text-error">A question set is required to save.</p>
+          <h2 className="text-sm font-semibold text-text-primary">Question Sets</h2>
+          <p className="text-xs text-text-muted">Select sets from any subject. Each set may contain questions from multiple chapters.</p>
+          <QuestionSetSelector value={questionSetIds} onChange={setQuestionSetIds} />
+          {!questionSetIds.length && (
+            <p className="text-xs text-error">At least one question set is required to save.</p>
           )}
         </div>
 

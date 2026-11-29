@@ -12,6 +12,7 @@ const examListSelect = '-questions -questionIds -isDeleted -deletedAt -__v';
 const populateRefs = [
   { path: 'batchId', select: 'name code' },
   { path: 'subjectId', select: 'name code' },
+  { path: 'questionSetIds', select: 'name totalQuestions subjectId' },
 ];
 
 // ── Teacher ──────────────────────────────────────────────────────────────────

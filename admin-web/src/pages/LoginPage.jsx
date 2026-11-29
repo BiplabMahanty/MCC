@@ -16,16 +16,16 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm();
 
-  const onSubmit = async ({ email, password }) => {
+  const onSubmit = async ({ phone, password }) => {
     setServerError('');
     try {
-      await login(email, password);
+      await login(phone, password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const msg =
         err.message === 'Only admin accounts can access this portal.'
           ? err.message
-          : err.response?.data?.message || 'Invalid email or password.';
+          : err.response?.data?.message || 'Invalid mobile number or password.';
       setServerError(msg);
     }
   };
@@ -44,13 +44,13 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <Input
-            label="Email"
-            type="email"
-            placeholder="admin@example.com"
-            error={errors.email?.message}
-            {...register('email', {
-              required: 'Email is required',
-              pattern: { value: /\S+@\S+\.\S+/, message: 'Enter a valid email' },
+            label="Mobile number"
+            type="tel"
+            placeholder="9876543210"
+            error={errors.phone?.message}
+            {...register('phone', {
+              required: 'Mobile number is required',
+              pattern: { value: /^\+?[\d\s-]{10,20}$/, message: 'Enter a valid mobile number' },
             })}
           />
           <Input

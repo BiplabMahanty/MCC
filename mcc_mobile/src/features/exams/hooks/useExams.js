@@ -12,6 +12,7 @@ import {
   getExamAnalytics,
   getExamMonitor,
   getStudentResult,
+  getStudentExamAnalysis,
   listExamResults,
   listExams,
   listStudentResults,
@@ -121,6 +122,14 @@ export function useStudentResult(examId) {
     queryKey: ['studentResult', examId],
     queryFn: ({ signal }) => getStudentResult(examId, signal),
     enabled: !!examId,
+    select: (d) => d.data,
+  });
+}
+
+export function useStudentExamAnalysis(examId) {
+  return useQuery({
+    queryKey: ['studentExamAnalysis', examId ?? 'latest'],
+    queryFn: ({ signal }) => getStudentExamAnalysis(examId, signal),
     select: (d) => d.data,
   });
 }

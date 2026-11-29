@@ -12,7 +12,7 @@ async function getOne(req, res) {
 
 async function create(req, res) {
   const institute = await instituteService.createInstitute(req.body);
-  res.status(201).json({ institute, admin: { name: req.body.admin.name, email: institute.contactEmail, role: 'admin' } });
+  res.status(201).json({ institute, admin: { name: req.body.admin.name, email: institute.contactEmail, phone: req.body.admin.phone, role: 'admin' } });
 }
 
 async function update(req, res) {

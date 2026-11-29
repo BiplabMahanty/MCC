@@ -12,9 +12,11 @@ const examFields = {
   examType: z.enum(EXAM_TYPES),
   academicSession: z.string().trim().min(1).max(30),
   batchId: objectId,
-  subjectId: objectId,
+  subjectId: objectId.optional(),
   teacherIds: z.array(objectId).max(10).default([]),
-  questionSetId: objectId,
+  questionSetId: objectId.optional(),
+  questionSetIds: z.array(objectId).min(1).max(100).optional(),
+  questionIds: z.array(objectId).min(1).max(500).optional(),
   durationMinutes: z.number().int().min(1).max(600),
   startTime: isoDatetime,
   endTime: isoDatetime,
@@ -28,6 +30,10 @@ const examFields = {
 const examCreateSchema = z
   .object(examFields)
   .strict()
+  .refine((d) => d.questionSetId || d.questionSetIds?.length || d.questionIds?.length, {
+    message: 'Select at least one question set.',
+    path: ['questionSetIds'],
+  })
   .refine((d) => new Date(d.endTime) > new Date(d.startTime), {
     message: 'endTime must be after startTime.',
     path: ['endTime'],
@@ -37,6 +43,10 @@ const examUpdateSchema = z
   .object(examFields)
   .partial()
   .strict()
+  .refine((d) => !('questionSetId' in d) || d.questionSetId || d.questionSetIds?.length, {
+    message: 'Select at least one question set.',
+    path: ['questionSetIds'],
+  })
   .refine(
     (d) =>
       !d.startTime || !d.endTime || new Date(d.endTime) > new Date(d.startTime),

@@ -142,7 +142,8 @@ async function list(instituteId, query, allowedSubjectIds) {
       .select('subjectId chapterId topic difficulty content isActive updatedAt')
       .populate({ path: 'subjectId', select: 'name code' })
       .populate({ path: 'chapterId', select: 'name code subjectId' })
-      .sort({ updatedAt: -1 })
+      // Keep pagination stable when multiple questions have the same timestamp.
+      .sort({ updatedAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -193,10 +194,34 @@ async function create(instituteId, userId, input) {
 }
 
 async function createBulk(instituteId, userId, questions) {
-  await Promise.all(questions.flatMap((q) => [
-    validateSubject(instituteId, q.subjectId),
-    validateChapter(instituteId, q.subjectId, q.chapterId),
-  ]));
+  const validationErrors = [];
+  
+  // Validate all subjects and chapters
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    try {
+      await validateSubject(instituteId, q.subjectId);
+      await validateChapter(instituteId, q.subjectId, q.chapterId);
+    } catch (error) {
+      validationErrors.push({
+        index: i,
+        topic: q.topic,
+        error: error.message,
+      });
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    const error = new AppError(
+      `Validation failed for ${validationErrors.length} question(s).`,
+      400,
+      'BULK_VALIDATION_ERROR',
+    );
+    error.details = validationErrors;
+    throw error;
+  }
+
+  // Validate images
   await Promise.all(
     questions.map((q) => validateImages(instituteId, q)),
   );

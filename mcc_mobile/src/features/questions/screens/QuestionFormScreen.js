@@ -147,6 +147,7 @@ function FormContent({
   chapters,
   initialSubjectId,
   initialChapterId,
+  returnTo,
 }) {
   const [question, setQuestion] = useState(() =>
     initialQuestion(record, {
@@ -166,7 +167,21 @@ function FormContent({
     if (Object.keys(nextErrors).length) return;
 
     try {
-      await saveMutation.mutateAsync(question);
+      const result = await saveMutation.mutateAsync(question);
+      const createdQuestion = result?.data ?? result;
+
+      if (!id && returnTo === 'QuestionSetSelector') {
+        navigation.popTo(
+          'QuestionSetSelector',
+          {
+            subjectId: question.subjectId,
+            createdQuestionId: createdQuestion?._id,
+          },
+          { merge: true },
+        );
+        return;
+      }
+
       navigation.goBack();
     } catch (error) {
       if (Array.isArray(error.details)) {
@@ -219,7 +234,8 @@ function FormContent({
 }
 
 export default function QuestionFormScreen({ navigation, route }) {
-  const { id, initialSubjectId, initialChapterId } = route.params ?? {};
+  const { id, initialSubjectId, initialChapterId, returnTo } =
+    route.params ?? {};
   const questionQuery = useQuestion('admin', id);
   const subjectsQuery = useAdminOptions('subjects');
   const subjectId =
@@ -274,6 +290,7 @@ export default function QuestionFormScreen({ navigation, route }) {
         chapters={chaptersQuery.data?.data || []}
         initialSubjectId={initialSubjectId}
         initialChapterId={initialChapterId}
+        returnTo={returnTo}
       />
     </Screen>
   );

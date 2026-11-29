@@ -26,6 +26,7 @@ function createUser(overrides = {}) {
     _id: '66f000000000000000000001',
     instituteId: '66f000000000000000000010',
     email: 'admin@example.com',
+    phone: '919876543210',
     name: 'Admin',
     role: 'admin',
     refreshTokens: [],
@@ -34,6 +35,7 @@ function createUser(overrides = {}) {
     toJSON: jest.fn(() => ({
       _id: '66f000000000000000000001',
       email: 'admin@example.com',
+      phone: '919876543210',
       name: 'Admin',
       role: 'admin',
     })),
@@ -47,13 +49,13 @@ describe('auth service', () => {
 
     await expect(
       authService.login({
-        email: 'missing@example.com',
+        phone: '919000000000',
         password: 'password123',
       }),
     ).rejects.toMatchObject({
       statusCode: 401,
       code: 'INVALID_CREDENTIALS',
-      message: 'Invalid email or password.',
+      message: 'Invalid mobile number or password.',
     });
   });
 
@@ -63,7 +65,7 @@ describe('auth service', () => {
     User.findOne.mockReturnValue({ select });
 
     const session = await authService.login({
-      email: user.email,
+      phone: user.phone,
       password: 'password123',
     });
 

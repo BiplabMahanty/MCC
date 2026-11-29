@@ -2,7 +2,9 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 
 const env = require('../config/env');
+const { encryptPassword, decryptPassword } = require('../utils/passwordEncryption');
 const { ROLES, ROLE_VALUES } = require('../constants/roles');
+const { normalizePhone } = require('../utils/phone');
 
 const refreshTokenSchema = new mongoose.Schema(
   {
@@ -87,6 +89,10 @@ const userSchema = new mongoose.Schema(
       maxlength: 128,
       select: false,
     },
+    passwordEncrypted: {
+      type: String,
+      select: false,
+    },
     role: {
       type: String,
       enum: ROLE_VALUES,
@@ -94,9 +100,12 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
+      required: true,
       trim: true,
-      maxlength: 20,
-      default: '',
+      minlength: 10,
+      maxlength: 15,
+      set: normalizePhone,
+      match: /^\d{10,15}$/,
     },
     studentProfile: {
       type: studentProfileSchema,
@@ -135,6 +144,7 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, result) {
         delete result.passwordHash;
+        delete result.passwordEncrypted;
         delete result.refreshTokens;
         delete result.isDeleted;
         delete result.deletedAt;
@@ -147,6 +157,13 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index(
   { email: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false },
+  },
+);
+userSchema.index(
+  { phone: 1 },
   {
     unique: true,
     partialFilterExpression: { isDeleted: false },
@@ -189,11 +206,17 @@ userSchema.pre('save', async function hashPassword() {
     return;
   }
 
+  this.passwordEncrypted = encryptPassword(this.passwordHash);
   this.passwordHash = await bcrypt.hash(this.passwordHash, env.bcryptRounds);
 });
 
 userSchema.methods.comparePassword = function comparePassword(password) {
   return bcrypt.compare(password, this.passwordHash);
+};
+
+userSchema.methods.decryptPassword = function decryptStoredPassword() {
+  if (!this.passwordEncrypted) return null;
+  return decryptPassword(this.passwordEncrypted);
 };
 
 module.exports = mongoose.model('User', userSchema);

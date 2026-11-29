@@ -12,6 +12,7 @@ const populateRefs = [
   { path: 'batchId', select: 'name code' },
   { path: 'subjectId', select: 'name code' },
   { path: 'questionSetId', select: 'name totalQuestions' },
+  { path: 'questionSetIds', select: 'name totalQuestions subjectId' },
   { path: 'teacherIds', select: 'name email' },
 ];
 
@@ -60,18 +61,40 @@ async function validateRelations(instituteId, input) {
     );
   }
 
-  if (input.questionSetId) {
+  const questionSetIds = [
+    ...(input.questionSetId ? [input.questionSetId] : []),
+    ...(input.questionSetIds || []),
+  ].map(String).filter((id, index, ids) => ids.indexOf(id) === index);
+
+  if (questionSetIds.length) {
     checks.push(
-      QuestionSet.exists({
-        _id: input.questionSetId,
+      QuestionSet.countDocuments({
+        _id: { $in: questionSetIds },
         instituteId,
         isDeleted: false,
-      }).then((exists) => {
-        if (!exists)
+      }).then((count) => {
+        if (count !== questionSetIds.length)
           throw new AppError(
-            'Question set not found.',
+            'One or more question sets were not found.',
             400,
             'INVALID_QUESTION_SET',
+          );
+      }),
+    );
+  }
+
+  if (input.questionIds?.length) {
+    checks.push(
+      Question.countDocuments({
+        _id: { $in: input.questionIds },
+        instituteId,
+        isDeleted: false,
+      }).then((count) => {
+        if (count !== input.questionIds.length)
+          throw new AppError(
+            'One or more selected questions were not found.',
+            400,
+            'INVALID_QUESTION',
           );
       }),
     );
@@ -131,9 +154,14 @@ async function getById(instituteId, id) {
 
 async function create(instituteId, userId, input) {
   await validateRelations(instituteId, input);
+  const questionSetIds = input.questionSetIds?.length
+    ? input.questionSetIds
+    : [input.questionSetId];
 
   const exam = await Exam.create({
     ...input,
+    questionSetId: input.questionSetId || questionSetIds[0],
+    questionSetIds,
     instituteId,
     createdBy: userId,
     updatedBy: userId,
@@ -165,7 +193,10 @@ async function publish(instituteId, userId, id) {
   if (!exam) throw new AppError('Exam not found.', 404, 'NOT_FOUND');
   if (exam.status === 'published')
     throw new AppError('Exam is already published.', 409, 'ALREADY_PUBLISHED');
-  if (!exam.questionSetId)
+  const questionSetIds = exam.questionSetIds?.length
+    ? exam.questionSetIds
+    : (exam.questionSetId ? [exam.questionSetId] : []);
+  if (!questionSetIds.length && !exam.questionIds?.length)
     throw new AppError(
       'Assign a question set before publishing.',
       400,
@@ -173,25 +204,36 @@ async function publish(instituteId, userId, id) {
     );
 
   // Fetch question set and its questions
-  const questionSet = await QuestionSet.findOne({
-    _id: exam.questionSetId,
-    instituteId,
-    isDeleted: false,
-  }).lean();
+  const questionSets = questionSetIds.length
+    ? await QuestionSet.find({
+      _id: { $in: questionSetIds },
+      instituteId,
+      isDeleted: false,
+    }).lean()
+    : [];
 
-  if (!questionSet)
+  if (questionSets.length !== questionSetIds.length)
     throw new AppError('Question set not found.', 400, 'INVALID_QUESTION_SET');
+
+  const orderedQuestionIds = exam.questionIds?.length
+    ? exam.questionIds
+    : questionSetIds.length
+      ? questionSetIds.flatMap((setId) =>
+        questionSets.find((set) => String(set._id) === String(setId))?.questionIds || [],
+      )
+      : [];
+  const uniqueQuestionIds = [...new Map(orderedQuestionIds.map((id) => [String(id), id])).values()];
 
   // Snapshot questions at publish time
   const questions = await Question.find({
-    _id: { $in: questionSet.questionIds },
+    _id: { $in: uniqueQuestionIds },
     instituteId,
     isDeleted: false,
   })
-    .select('content options correctOptionIndex topic difficulty')
+    .select('content options correctOptionIndex topic difficulty subjectId chapterId')
     .lean();
 
-  if (questions.length !== questionSet.questionIds.length)
+  if (questions.length !== uniqueQuestionIds.length)
     throw new AppError(
       'One or more questions in the set were deleted. Update the question set.',
       400,
@@ -205,6 +247,8 @@ async function publish(instituteId, userId, id) {
     correctOptionIndex: q.correctOptionIndex,
     topic: q.topic,
     difficulty: q.difficulty,
+    subjectId: q.subjectId,
+    chapterId: q.chapterId,
   }));
 
   exam.status = 'published';
@@ -259,6 +303,10 @@ async function duplicate(instituteId, userId, id, input) {
     subjectId: originalExam.subjectId,
     teacherIds: originalExam.teacherIds,
     questionSetId: originalExam.questionSetId,
+    questionSetIds: originalExam.questionSetIds?.length
+      ? originalExam.questionSetIds
+      : [originalExam.questionSetId],
+    questionIds: originalExam.questionIds ?? [],
     durationMinutes: input.durationMinutes ?? originalExam.durationMinutes,
     startTime: input.startTime,
     endTime: input.endTime,

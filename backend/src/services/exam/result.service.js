@@ -1,5 +1,6 @@
 const ExamAttempt = require('../../models/ExamAttempt');
 const Result = require('../../models/Result');
+const Exam = require('../../models/Exam');
 const AppError = require('../../utils/AppError');
 const { calcGrade } = require('../../models/Result');
 const { paginationMeta, paginationWindow } = require('../../utils/pagination');
@@ -131,6 +132,60 @@ async function listStudentResults(studentId, instituteId, query) {
   return { data: results, pagination: paginationMeta(page, limit, total) };
 }
 
+/**
+ * Returns the published leaderboard for an exam, together with the logged-in
+ * student's position. The exam list is limited to exams the student has
+ * completed so the page always has a meaningful personal comparison.
+ */
+async function getStudentExamAnalysis(studentId, instituteId, examId) {
+  const studentExamIds = await Result.find({
+    studentId,
+    instituteId,
+    isPublished: true,
+  }).distinct('examId');
+
+  if (studentExamIds.length === 0) {
+    return { exams: [], exam: null, leaderboard: [], me: null, totalStudents: 0 };
+  }
+
+  const exams = await Exam.find({
+    _id: { $in: studentExamIds },
+    instituteId,
+    isDeleted: false,
+  })
+    .select('name examType academicSession startTime totalMarks')
+    .sort({ startTime: -1 })
+    .lean();
+
+  const selectedExamId = examId && studentExamIds.some((id) => String(id) === String(examId))
+    ? examId
+    : exams[0]?._id;
+  const selectedExam = exams.find((item) => String(item._id) === String(selectedExamId));
+
+  if (!selectedExam) {
+    return { exams, exam: null, leaderboard: [], me: null, totalStudents: 0 };
+  }
+
+  const leaderboard = await Result.find({
+    examId: selectedExam._id,
+    instituteId,
+    isPublished: true,
+  })
+    .populate({ path: 'studentId', select: 'name studentProfile.studentCode' })
+    .sort({ rank: 1, obtainedMarks: -1 })
+    .lean();
+
+  const me = leaderboard.find((row) => String(row.studentId?._id) === String(studentId)) ?? null;
+
+  return {
+    exams,
+    exam: selectedExam,
+    leaderboard,
+    me,
+    totalStudents: leaderboard.length,
+  };
+}
+
 // ── Teacher ───────────────────────────────────────────────────────────────────
 
 async function listTeacherExamResults(examId, instituteId, query) {
@@ -226,6 +281,7 @@ module.exports = {
   createOrUpdateResult,
   getAttemptResult,
   getAttemptReview,
+  getStudentExamAnalysis,
   getStudentResult,
   listExamResults,
   listStudentResults,

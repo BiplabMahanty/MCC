@@ -17,6 +17,7 @@ import Modal from '../../components/ui/Modal';
 import ErrorState from '../../components/ui/ErrorState';
 import useDebounce from '../../hooks/useDebounce';
 import client from '../../api/client';
+import { getCurrentAcademicSession } from '../../utils/academicSession';
 
 function useCourseOptions() {
   return useQuery({
@@ -43,7 +44,7 @@ function BatchForm({ open, onClose, batch }) {
   const { data: teachers = [] } = useTeacherOptions();
   const [teacherIds, setTeacherIds] = useState([]);
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm({ defaultValues: { isActive: true } });
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm({ defaultValues: { isActive: true, academicSession: getCurrentAcademicSession() } });
 
   useEffect(() => {
     if (!open) return;

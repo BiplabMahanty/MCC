@@ -9,6 +9,22 @@ const pageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+const analysisQuerySchema = z.object({
+  examId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier.').optional(),
+});
+
+const getAnalysis = [
+  validate(analysisQuerySchema, 'query'),
+  asyncHandler(async (req, res) => {
+    const data = await resultService.getStudentExamAnalysis(
+      req.user._id,
+      req.user.instituteId,
+      req.query.examId,
+    );
+    res.json({ data });
+  }),
+];
+
 const listResults = [
   validate(pageQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
@@ -45,4 +61,4 @@ const getReview = [
   }),
 ];
 
-module.exports = { getResult, getReview, listResults };
+module.exports = { getAnalysis, getResult, getReview, listResults };

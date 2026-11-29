@@ -24,6 +24,11 @@ function createCrudController(service) {
       res.status(200).json({ data });
     },
 
+    async getPassword(req, res) {
+      const password = await service.getPassword(req.user.instituteId, req.params.id);
+      res.status(200).json({ data: { password } });
+    },
+
     async remove(req, res) {
       await service.remove(req.user.instituteId, req.params.id);
       res.status(204).send();

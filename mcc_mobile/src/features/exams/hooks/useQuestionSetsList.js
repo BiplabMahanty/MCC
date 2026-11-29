@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   listQuestionSets,
   getQuestionSet,
@@ -35,8 +40,17 @@ export function useCreateQuestionSet() {
 }
 
 export function useUpdateQuestionSet() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ id, data }) => updateQuestionSet(id, data),
+    onSuccess: (_result, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['question-set', variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['question-sets-list'] }),
+      ]),
   });
 }
 

@@ -47,6 +47,11 @@ function statusBg(status) {
   return '#F3F4F6';
 }
 
+function subjectSummary(item) {
+  const names = item.questionSetIds?.map((set) => set.subjectId?.name).filter(Boolean) ?? [];
+  return [...new Set(names)].join(', ') || item.subjectId?.name || 'Multiple subjects';
+}
+
 // ── Student exam card ────────────────────────────────────────────────────────
 function StudentExamCard({ item, onPress }) {
   const start = item.startTime
@@ -79,7 +84,7 @@ function StudentExamCard({ item, onPress }) {
             {item.name}
           </Text>
           <Text style={styles.sCardMeta}>
-            {item.batchId?.name} · {item.subjectId?.name}
+            {item.batchId?.name} · {subjectSummary(item)}
           </Text>
         </View>
         <View style={styles.sBadgeCol}>
@@ -144,7 +149,7 @@ function AdminExamItem({
         </Text>
       </View>
       <Text style={styles.cardMeta}>
-        {item.batchId?.name} · {item.subjectId?.name}
+        {item.batchId?.name} · {subjectSummary(item)}
       </Text>
       <Text style={styles.cardMeta}>{start}</Text>
       <Text style={styles.cardMeta}>

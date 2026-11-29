@@ -479,6 +479,10 @@ export default function StudentHomeScreen({ navigation }) {
               onPress={() => navigation.navigate('StudentResults')}
             />
             <QuickAction
+              label="Exam Analysis"
+              onPress={() => navigation.navigate('StudentExamAnalysis')}
+            />
+            <QuickAction
               icon="📅"
               label="Schedule"
               onPress={() => navigation.navigate('StudentSchedule')}

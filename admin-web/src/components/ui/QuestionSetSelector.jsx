@@ -4,15 +4,15 @@ import { Search } from 'lucide-react';
 import Spinner from './Spinner';
 import client from '../../api/client';
 
-export default function QuestionSetSelector({ value, onChange, subjectId }) {
+export default function QuestionSetSelector({ value = [], onChange }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['question-sets-select', search, subjectId, page],
+    queryKey: ['question-sets-select', search, page],
     queryFn: () =>
       client.get('/admin/question-sets', {
-        params: { page, limit: 10, ...(search && { search }), ...(subjectId && { subjectId }) },
+        params: { page, limit: 25, ...(search && { search }) },
       }).then((r) => r.data),
     keepPreviousData: true,
   });
@@ -39,13 +39,12 @@ export default function QuestionSetSelector({ value, onChange, subjectId }) {
           <p className="text-sm text-text-muted text-center py-6">No question sets found.</p>
         )}
         {sets.map((set) => (
-          <label key={set._id} className={`flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-surface transition-colors ${value === set._id ? 'bg-brand/5' : ''}`}>
+          <label key={set._id} className={`flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-surface transition-colors ${value.includes(set._id) ? 'bg-brand/5' : ''}`}>
             <input
-              type="radio"
-              name="questionSet"
+              type="checkbox"
               value={set._id}
-              checked={value === set._id}
-              onChange={() => onChange(set._id)}
+              checked={value.includes(set._id)}
+              onChange={() => onChange(value.includes(set._id) ? value.filter((id) => id !== set._id) : [...value, set._id])}
               className="mt-0.5 accent-brand"
             />
             <div className="flex-1 min-w-0">
@@ -54,6 +53,7 @@ export default function QuestionSetSelector({ value, onChange, subjectId }) {
                 <p className="text-xs text-text-muted line-clamp-1">{set.description}</p>
               )}
               <p className="text-xs text-text-muted mt-1">{set.totalQuestions} questions</p>
+              {set.subjectId?.name && <p className="text-xs text-brand mt-0.5">{set.subjectId.name}</p>}
             </div>
           </label>
         ))}

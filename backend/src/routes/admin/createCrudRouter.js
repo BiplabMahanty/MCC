@@ -30,6 +30,12 @@ function createCrudRouter({
       asyncHandler(controller.remove),
     );
 
+  router.get(
+    '/:id/password',
+    validate(idParamsSchema, 'params'),
+    asyncHandler(controller.getPassword),
+  );
+
   return router;
 }
 

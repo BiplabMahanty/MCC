@@ -28,7 +28,11 @@ async function createBulk(req, res) {
     req.user._id,
     req.body.questions,
   );
-  res.status(201).json({ data, count: data.length });
+  res.status(201).json({
+    data,
+    count: data.length,
+    message: `Successfully created ${data.length} question(s).`,
+  });
 }
 
 async function update(req, res) {

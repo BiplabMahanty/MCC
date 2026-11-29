@@ -40,8 +40,8 @@ export default function AuthProvider({ children }) {
       .finally(() => setStatus('ready'));
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const data = await authApi.login(email, password);
+  const login = useCallback(async (phone, password) => {
+    const data = await authApi.login(phone, password);
     if (data.user.role !== 'admin') {
       throw new Error('Only admin accounts can access this portal.');
     }

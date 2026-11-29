@@ -9,6 +9,8 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "seed:admin": "node src/scripts/seedAdmin.js",
+    "reset:admin-and-people": "node src/scripts/resetAdminAndRemovePeople.js",
+    "migrate:phone-numbers": "node src/scripts/migratePhoneNumbers.js",
     "migrate:unique-names": "node src/scripts/migrateUniqueNameIndexes.js",
     "migrate:question-chapters": "node src/scripts/migrateQuestionChapters.js",
     "lint": "eslint .",

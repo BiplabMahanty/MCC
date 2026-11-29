@@ -18,6 +18,11 @@ function Row({ label, value }) {
   );
 }
 
+function subjectNames(exam) {
+  const names = exam.questionSetIds?.map((set) => set.subjectId?.name).filter(Boolean) ?? [];
+  return [...new Set(names)].join(', ') || exam.subjectId?.name || 'Multiple / not specified';
+}
+
 export default function ExamDetailScreen({ navigation, route }) {
   const { role, id } = route.params;
   const {
@@ -72,7 +77,7 @@ export default function ExamDetailScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={styles.content}>
         <AdminHeader
           onBack={navigation.goBack}
-          subtitle={exam.subjectId?.name}
+          subtitle={subjectNames(exam)}
           title={exam.name}
         />
 
@@ -80,7 +85,11 @@ export default function ExamDetailScreen({ navigation, route }) {
           <Row label="Type" value={exam.examType?.replace('_', ' ')} />
           <Row label="Session" value={exam.academicSession} />
           <Row label="Batch" value={exam.batchId?.name} />
-          <Row label="Subject" value={exam.subjectId?.name} />
+          <Row label="Subjects" value={subjectNames(exam)} />
+          <Row
+            label="Question sets"
+            value={exam.questionSetIds?.length ?? (exam.questionSetId ? 1 : 0)}
+          />
           <Row
             label="Start"
             value={
@@ -152,6 +161,7 @@ export default function ExamDetailScreen({ navigation, route }) {
                   marksPerQuestion: exam.marksPerQuestion,
                   negativeMarks: exam.negativeMarks,
                   instructions: exam.instructions,
+                  questionSetIds: exam.questionSetIds?.map((set) => set._id ?? set) ?? (exam.questionSetId ? [exam.questionSetId] : []),
                   questionIds: exam.questionIds ?? [],
                 },
               })

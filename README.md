@@ -38,6 +38,7 @@ Before seeding an administrator, edit `backend/.env` and replace these example v
 ```dotenv
 JWT_ACCESS_SECRET=replace-with-at-least-32-random-characters
 SEED_ADMIN_EMAIL=admin@example.com
+SEED_ADMIN_PHONE=919876543210
 SEED_ADMIN_PASSWORD=replace-with-a-strong-password
 SEED_ADMIN_INSTITUTE_ID=000000000000000000000001
 ```
@@ -199,7 +200,7 @@ Run all checks before beginning another phase.
 
 The API exposes:
 
-- `POST /api/auth/login` — accepts `email` and `password`
+- `POST /api/auth/login` — accepts `phone` and `password`
 - `POST /api/auth/refresh` — rotates the supplied refresh token
 - `POST /api/auth/logout` — revokes the supplied refresh token
 - `GET /api/auth/me` — requires an access-token Bearer header

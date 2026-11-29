@@ -18,7 +18,7 @@ const entityConfigs = {
         requiredOnCreate: true,
         editHint: 'Leave blank to keep the current password',
       },
-      { key: 'phone', label: 'Phone' },
+      { key: 'phone', label: 'Phone', type: 'phone', required: true },
       { key: 'studentCode', label: 'Student code', required: true },
       { key: 'batchId', label: 'Batch', type: 'batch' },
       {
@@ -49,7 +49,7 @@ const entityConfigs = {
         requiredOnCreate: true,
         editHint: 'Leave blank to keep the current password',
       },
-      { key: 'phone', label: 'Phone' },
+      { key: 'phone', label: 'Phone', type: 'phone', required: true },
       { key: 'employeeCode', label: 'Employee code', required: true },
       { key: 'qualification', label: 'Qualification' },
       {

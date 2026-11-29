@@ -14,6 +14,7 @@ function assertSeedConfig() {
   const required = {
     SEED_ADMIN_NAME: env.seedAdminName,
     SEED_ADMIN_EMAIL: env.seedAdminEmail,
+    SEED_ADMIN_PHONE: env.seedAdminPhone,
     SEED_ADMIN_PASSWORD: env.seedAdminPassword,
     SEED_ADMIN_INSTITUTE_ID: env.seedAdminInstituteId,
     SEED_ADMIN_INSTITUTE_NAME: env.seedAdminInstituteName,
@@ -66,10 +67,20 @@ async function seedAdmin() {
   }
 
   const email = env.seedAdminEmail.trim().toLowerCase();
-  const existingAdmin = await User.findOne({ instituteId, email, isDeleted: false });
+  const existingAdmin = await User.findOne({
+    instituteId,
+    isDeleted: false,
+    $or: [{ email }, { phone: env.seedAdminPhone }],
+  });
 
   if (existingAdmin) {
-    logger.info({ email }, 'Admin user already exists; no changes made');
+    if (!existingAdmin.phone) {
+      existingAdmin.phone = env.seedAdminPhone;
+      await existingAdmin.save();
+      logger.info({ email, phone: env.seedAdminPhone }, 'Existing admin phone updated');
+    } else {
+      logger.info({ email, phone: existingAdmin.phone }, 'Admin user already exists; no changes made');
+    }
     return;
   }
 
@@ -77,6 +88,7 @@ async function seedAdmin() {
     instituteId,
     name: env.seedAdminName.trim(),
     email,
+    phone: env.seedAdminPhone,
     passwordHash: env.seedAdminPassword,
     role: ROLES.ADMIN,
   });

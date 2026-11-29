@@ -55,14 +55,12 @@ export default function ExamFormScreen({ navigation, route }) {
   const createMutation = useCreateExam();
   const updateMutation = useUpdateExam();
   const saving = createMutation.isPending || updateMutation.isPending;
-
   function validate() {
     const e = {};
     if (!draft.name.trim()) e.name = 'Required';
     if (!draft.examType) e.examType = 'Required';
     if (!draft.academicSession.trim()) e.academicSession = 'Required';
     if (!draft.batchId) e.batchId = 'Required';
-    if (!draft.subjectId) e.subjectId = 'Required';
     if (!draft.durationMinutes || isNaN(Number(draft.durationMinutes)))
       e.durationMinutes = 'Enter a number';
     if (!draft.startDate || !draft.startTime)
@@ -73,8 +71,8 @@ export default function ExamFormScreen({ navigation, route }) {
       e.totalMarks = 'Enter a number';
     if (!draft.marksPerQuestion || isNaN(Number(draft.marksPerQuestion)))
       e.marksPerQuestion = 'Enter a number';
-    if (!draft.questionSetId)
-      e.questionSetId = 'Select a question set';
+    if (!draft.questionSetIds?.length && !draft.questionSetId) e.questionSetId = 'Select at least one question set';
+    if (!draft.questionIds?.length) e.questionSetId = 'Select at least one question';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -87,8 +85,9 @@ export default function ExamFormScreen({ navigation, route }) {
       examType: draft.examType,
       academicSession: draft.academicSession.trim(),
       batchId: draft.batchId,
-      subjectId: draft.subjectId,
-      questionSetId: draft.questionSetId,
+      ...(draft.subjectId ? { subjectId: draft.subjectId } : {}),
+      questionSetIds: draft.questionSetIds?.length ? draft.questionSetIds : [draft.questionSetId],
+      questionIds: draft.questionIds,
       durationMinutes: Number(draft.durationMinutes),
       startTime: toIso(draft.startDate, draft.startTime),
       endTime: toIso(draft.endDate, draft.endTime),
@@ -108,7 +107,11 @@ export default function ExamFormScreen({ navigation, route }) {
       resetDraft();
       navigation.goBack();
     } catch (e) {
-      if (e.code === 'VALIDATION_ERROR' && Array.isArray(e.details) && e.details.length > 0) {
+      if (
+        e.code === 'VALIDATION_ERROR' &&
+        Array.isArray(e.details) &&
+        e.details.length > 0
+      ) {
         // Map server field errors back into the inline error state
         const serverErrors = {};
         e.details.forEach(({ field, message }) => {
@@ -117,7 +120,9 @@ export default function ExamFormScreen({ navigation, route }) {
         setErrors((prev) => ({ ...prev, ...serverErrors }));
         Alert.alert(
           'Validation failed',
-          e.details.map((d) => `• ${d.field ? d.field + ': ' : ''}${d.message}`).join('\n'),
+          e.details
+            .map((d) => `• ${d.field ? d.field + ': ' : ''}${d.message}`)
+            .join('\n'),
         );
       } else {
         Alert.alert('Save failed', e.message);
@@ -176,8 +181,7 @@ export default function ExamFormScreen({ navigation, route }) {
         />
 
         <RelationSelectField
-          error={errors.subjectId}
-          label="Subject"
+          label="Primary subject (optional)"
           onChange={(v) => setField('subjectId', v)}
           options={subjects.data?.data ?? []}
           value={draft.subjectId}
@@ -253,16 +257,30 @@ export default function ExamFormScreen({ navigation, route }) {
 
         <View style={styles.questionSection}>
           <Text style={styles.sectionLabel}>
-            Question Set: {draft.questionSetId ? 'Selected' : 'Not selected'}
+            Question Sets:{' '}
+            {draft.questionSetIds?.length || draft.questionSetId
+              ? `Selected (${draft.questionSetIds?.length || 1} sets · ${draft.questionCount || 0} questions)`
+              : 'Not selected'}
           </Text>
           {errors.questionSetId ? (
             <Text style={styles.fieldError}>{errors.questionSetId}</Text>
           ) : null}
           <AppButton
+            disabled={!draft.subjectId}
+            label="Create new question"
+            onPress={() =>
+              navigation.navigate('QuestionForm', {
+                initialSubjectId: draft.subjectId,
+                returnTo: 'QuestionSetSelector',
+              })
+            }
+          />
+          <AppButton
             label="Select Question Set"
             onPress={() =>
               navigation.navigate('QuestionSetSelector', {
                 subjectId: draft.subjectId,
+                forExam: true,
               })
             }
           />

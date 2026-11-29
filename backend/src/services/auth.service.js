@@ -16,16 +16,16 @@ async function publicUser(user) {
   return json;
 }
 
-async function login({ email, password }) {
+async function login({ phone, password }) {
   const user = await User.findOne({
-    email,
+    phone,
     isActive: true,
     isDeleted: false,
   }).select('+passwordHash +refreshTokens');
 
   if (!user || !(await user.comparePassword(password))) {
     throw new AppError(
-      'Invalid email or password.',
+      'Invalid mobile number or password.',
       401,
       'INVALID_CREDENTIALS',
     );

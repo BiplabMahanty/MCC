@@ -12,5 +12,8 @@ export const createTeacher = (body) =>
 export const updateTeacher = (id, body) =>
   client.patch(`/admin/teachers/${id}`, body).then((r) => r.data.data);
 
+export const getTeacherPassword = (id) =>
+  client.get(`/admin/teachers/${id}/password`).then((r) => r.data.data.password);
+
 export const deleteTeacher = (id) =>
   client.delete(`/admin/teachers/${id}`);

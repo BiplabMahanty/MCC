@@ -24,6 +24,7 @@ const user = {
   instituteId: '66f000000000000000000010',
   name: 'System Administrator',
   email: 'admin@example.com',
+  phone: '919876543210',
   role: 'admin',
 };
 
@@ -39,11 +40,11 @@ describe('authentication routes', () => {
 
     const response = await request(app)
       .post('/api/auth/login')
-      .send({ email: ' ADMIN@example.com ', password: 'strong-password' })
+      .send({ phone: ' +91 98765 43210 ', password: 'strong-password' })
       .expect(200);
 
     expect(authService.login).toHaveBeenCalledWith({
-      email: 'admin@example.com',
+      phone: '919876543210',
       password: 'strong-password',
     });
     expect(response.body).toEqual(session);
@@ -52,12 +53,12 @@ describe('authentication routes', () => {
   test('POST /api/auth/login rejects malformed input', async () => {
     const response = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'not-an-email', password: 'short' })
+      .send({ phone: 'not-a-phone', password: 'short' })
       .expect(400);
 
     expect(response.body.code).toBe('VALIDATION_ERROR');
     expect(response.body.details).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'email' })]),
+      expect.arrayContaining([expect.objectContaining({ field: 'phone' })]),
     );
     expect(authService.login).not.toHaveBeenCalled();
   });

@@ -1,16 +1,15 @@
 const { z } = require('zod');
 
-const email = z
+const phone = z
   .string()
   .trim()
-  .email()
-  .max(254)
-  .transform((value) => value.toLowerCase());
+  .transform((value) => value.replace(/\D/g, ''))
+  .refine((value) => /^\d{10,15}$/.test(value), 'Enter a valid mobile number.');
 const refreshToken = z.string().trim().min(64).max(256);
 
 const loginSchema = z
   .object({
-    email,
+    phone,
     password: z.string().min(8).max(128),
   })
   .strict();

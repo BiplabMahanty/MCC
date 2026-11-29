@@ -21,6 +21,7 @@ Edit `backend/.env` and set:
 ```dotenv
 JWT_ACCESS_SECRET=<at-least-32-random-chars>
 SEED_ADMIN_EMAIL=admin@example.com
+SEED_ADMIN_PHONE=919876543210
 SEED_ADMIN_PASSWORD=<strong-password>
 SEED_ADMIN_INSTITUTE_ID=000000000000000000000001
 ```

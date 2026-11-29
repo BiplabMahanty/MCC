@@ -92,6 +92,13 @@ export function listStudentResults(params, signal) {
   return apiRequest(`/student/results${qs(params)}`, { auth: true, signal });
 }
 
+export function getStudentExamAnalysis(examId, signal) {
+  return apiRequest(`/student/results/analysis${qs({ examId })}`, {
+    auth: true,
+    signal,
+  });
+}
+
 export function getStudentResult(examId, signal) {
   return apiRequest(`/student/results/${examId}`, { auth: true, signal });
 }

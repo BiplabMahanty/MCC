@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Pressable,
   StyleSheet,
   Text,
@@ -29,49 +30,85 @@ import {
 
 export default function QuestionSetSelectorScreen({ navigation, route }) {
   const { subjectId } = route.params ?? {};
+  const forExam = route.params?.forExam === true;
   const { draft, setField } = useExamDraft();
   const [selectedSetId, setSelectedSetId] = useState(draft.questionSetId || '');
+  const [selectedSetIds, setSelectedSetIds] = useState(draft.questionSetIds?.length ? draft.questionSetIds : (draft.questionSetId ? [draft.questionSetId] : []));
   const [questionIds, setQuestionIds] = useState([]);
+  const [selectionBySet, setSelectionBySet] = useState({});
+  const [questionPoolIds, setQuestionPoolIds] = useState([]);
   const [chapterId, setChapterId] = useState('');
   const [search, setSearch] = useState('');
 
-  const setsQuery = useQuestionSets({ subjectId: subjectId || undefined });
-  const setQuery = useQuestionSet(selectedSetId);
-  const updateSet = useUpdateQuestionSet();
-  const chaptersQuery = useAdminOptions('chapters', !!subjectId, { subjectId });
-  const questionsQuery = useQuestions('admin', {
-    isActive: true,
-    subjectId: subjectId || undefined,
-    chapterId: chapterId || undefined,
-  });
-
+  const setsQuery = useQuestionSets({ subjectId: forExam ? undefined : (subjectId || undefined) });
   const sets = useMemo(
     () => setsQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [setsQuery.data],
   );
-  const questions = useMemo(
-    () => questionsQuery.data?.pages.flatMap((page) => page.data) ?? [],
-    [questionsQuery.data],
+  const activeSet = useMemo(
+    () => sets.find((set) => set._id === selectedSetId),
+    [sets, selectedSetId],
   );
+  const activeSubjectId = forExam
+    ? activeSet?.subjectId?._id || activeSet?.subjectId
+    : subjectId;
+  const setQuery = useQuestionSet(selectedSetId);
+  const updateSet = useUpdateQuestionSet();
+  const chaptersQuery = useAdminOptions('chapters', !!activeSubjectId, { subjectId: activeSubjectId });
+  const questionsQuery = useQuestions('admin', {
+    isActive: true,
+    subjectId: activeSubjectId || undefined,
+    chapterId: chapterId || undefined,
+  });
+
+  const questions = useMemo(() => {
+    const seen = new Set();
+    return (
+      questionsQuery.data?.pages.flatMap((page) => page.data) ?? []
+    ).filter((question) => {
+      if (seen.has(question._id)) return false;
+      seen.add(question._id);
+      return true;
+    });
+  }, [questionsQuery.data]);
   const filteredQuestions = useMemo(() => {
     const term = search.trim().toLowerCase();
+    const pool = forExam
+      ? questions.filter((question) => questionPoolIds.includes(question._id))
+      : questions;
     return term
-      ? questions.filter((question) =>
+      ? pool.filter((question) =>
           `${question.preview} ${question.topic}`.toLowerCase().includes(term),
         )
-      : questions;
-  }, [questions, search]);
+      : pool;
+  }, [forExam, questions, questionPoolIds, search]);
 
   useEffect(() => {
     const record = setQuery.data?.data ?? setQuery.data;
     if (record && record._id === selectedSetId) {
-      setQuestionIds(
-        (record.questionIds || []).map((question) =>
+      const ids = (record.questionIds || []).map((question) =>
           typeof question === 'string' ? question : question._id,
-        ),
-      );
+        );
+      setQuestionPoolIds(ids);
+      if (forExam) {
+        setQuestionIds(selectionBySet[selectedSetId] || []);
+      } else {
+        setQuestionIds(ids);
+      }
     }
-  }, [setQuery.data, selectedSetId]);
+  }, [forExam, selectedSetId, selectionBySet, setQuery.data]);
+
+  useEffect(() => {
+    const createdQuestionId = route.params?.createdQuestionId;
+    if (!createdQuestionId || !selectedSetId) return;
+
+    setQuestionIds((previous) =>
+      previous.includes(createdQuestionId)
+        ? previous
+        : [...previous, createdQuestionId],
+    );
+    navigation.setParams({ createdQuestionId: undefined });
+  }, [navigation, route.params?.createdQuestionId, selectedSetId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,20 +117,64 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
   );
 
   function selectSet(id) {
+    if (forExam) {
+      setSelectedSetIds((previous) => previous.includes(id) ? previous : [...previous, id]);
+      if (selectedSetId) {
+        setSelectionBySet((previous) => ({ ...previous, [selectedSetId]: questionIds }));
+      }
+      setSelectedSetId(id);
+      setQuestionIds([]);
+      return;
+    }
     if (id === selectedSetId) return;
     setSelectedSetId(id);
     setQuestionIds([]);
   }
 
   function toggleQuestion(id) {
-    setQuestionIds((previous) =>
-      previous.includes(id)
+    setQuestionIds((previous) => {
+      const next = previous.includes(id)
         ? previous.filter((questionId) => questionId !== id)
-        : [...previous, id],
-    );
+        : [...previous, id];
+      if (forExam && selectedSetId) {
+        setSelectionBySet((selections) => ({ ...selections, [selectedSetId]: next }));
+      }
+      return next;
+    });
+  }
+
+  function toggleSet(id) {
+    setSelectedSetIds((previous) => previous.includes(id)
+      ? previous.filter((setId) => setId !== id)
+      : [...previous, id]);
+  }
+
+  function runtimeSelectedIds() {
+    const current = selectedSetId
+      ? { ...selectionBySet, [selectedSetId]: questionIds }
+      : selectionBySet;
+    return [...new Set(selectedSetIds.flatMap((setId) => current[setId] || []))];
   }
 
   async function confirm() {
+    if (forExam) {
+      if (!selectedSetIds.length) return;
+      try {
+        const selectedQuestionIds = runtimeSelectedIds();
+        if (!selectedQuestionIds.length) {
+          Alert.alert('Select questions', 'Select at least one question from the chosen sets.');
+          return;
+        }
+        setField('questionSetIds', selectedSetIds);
+        setField('questionSetId', selectedSetIds[0]);
+        setField('questionIds', selectedQuestionIds);
+        setField('questionCount', selectedQuestionIds.length);
+        navigation.goBack();
+      } catch (error) {
+        Alert.alert('Could not save question set', error.message);
+      }
+      return;
+    }
     if (!selectedSetId) return;
     try {
       await updateSet.mutateAsync({ id: selectedSetId, data: { questionIds } });
@@ -119,9 +200,9 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
         <AdminHeader
           onBack={navigation.goBack}
           subtitle={
-            selectedSetId
-              ? `${questionIds.length} questions selected`
-              : 'Choose a question set'
+            forExam
+              ? `${selectedSetIds.length} set${selectedSetIds.length === 1 ? '' : 's'} · ${runtimeSelectedIds().length} questions selected`
+              : selectedSetId ? `${questionIds.length} questions selected` : 'Choose a question set'
           }
           title="Pick questions"
         />
@@ -140,7 +221,7 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
             />
           }
           renderItem={({ item }) => {
-            const selected = selectedSetId === item._id;
+            const selected = forExam ? selectedSetIds.includes(item._id) : selectedSetId === item._id;
             return (
               <Pressable
                 onPress={() => selectSet(item._id)}
@@ -152,6 +233,21 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
                 <Text style={styles.setMeta}>
                   {item.totalQuestions} questions
                 </Text>
+                {forExam ? (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selectedSetIds.includes(item._id) }}
+                    onPress={(event) => {
+                      event.stopPropagation();
+                      toggleSet(item._id);
+                    }}
+                    style={styles.setCheckbox}
+                  >
+                    <Text style={styles.setCheckboxText}>
+                      {selectedSetIds.includes(item._id) ? '✓ Included' : 'Include set'}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </Pressable>
             );
           }}
@@ -169,8 +265,9 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
               <Pressable
                 onPress={() =>
                   navigation.navigate('QuestionForm', {
-                    initialSubjectId: subjectId,
+                    initialSubjectId: activeSubjectId,
                     initialChapterId: chapterId,
+                    returnTo: 'QuestionSetSelector',
                   })
                 }
                 style={styles.addButton}
@@ -222,10 +319,11 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
               style={styles.searchInput}
             />
 
-            <FlashList
+            <FlatList
               data={filteredQuestions}
-              estimatedItemSize={86}
               keyExtractor={(item) => item._id}
+              contentContainerStyle={styles.questionsListContent}
+              style={styles.questionsList}
               ListEmptyComponent={
                 <EmptyState
                   message="No active questions match this filter."
@@ -291,11 +389,11 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
         )}
 
         <AppButton
-          disabled={!selectedSetId || updateSet.isPending}
+          disabled={(forExam ? !selectedSetIds.length : !selectedSetId) || updateSet.isPending}
           label={
             updateSet.isPending
               ? 'Saving...'
-              : `Save and select (${questionIds.length})`
+            : forExam ? `Use ${selectedSetIds.length} set${selectedSetIds.length === 1 ? '' : 's'} (${runtimeSelectedIds().length} questions)` : `Save and select (${questionIds.length})`
           }
           onPress={confirm}
         />
@@ -319,6 +417,17 @@ const styles = StyleSheet.create({
   setCardSelected: { backgroundColor: '#FFF7ED', borderColor: colors.primary },
   setName: { color: colors.black, fontSize: 13, fontWeight: '800' },
   setMeta: { color: colors.mutedText, fontSize: 11, marginTop: 5 },
+  setCheckbox: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF7ED',
+    borderColor: colors.primary,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  setCheckboxText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
   filterHeader: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -352,6 +461,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  questionsList: { flex: 1, minHeight: 0 },
+  questionsListContent: { paddingBottom: 8 },
   questionCard: {
     alignItems: 'center',
     backgroundColor: colors.white,

@@ -17,6 +17,13 @@ const nodeEnv = process.env.NODE_ENV || 'development';
 const developmentJwtSecret =
   'development-only-secret-change-before-deploying-0000000000000000';
 const jwtAccessSecret = process.env.JWT_ACCESS_SECRET || developmentJwtSecret;
+const passwordEncryptionKey = process.env.PASSWORD_ENCRYPTION_KEY || developmentJwtSecret;
+
+if (nodeEnv === 'production' && passwordEncryptionKey.length < 32) {
+  throw new Error(
+    'PASSWORD_ENCRYPTION_KEY must contain at least 32 characters in production.',
+  );
+}
 
 if (nodeEnv === 'production' && jwtAccessSecret.length < 32) {
   throw new Error(
@@ -40,6 +47,7 @@ const env = Object.freeze({
   authRateLimitMax: positiveInteger('AUTH_RATE_LIMIT_MAX', 20),
   connectionTimeoutMs: positiveInteger('CONNECTION_TIMEOUT_MS', 5000),
   jwtAccessSecret,
+  passwordEncryptionKey,
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   refreshTokenTtlDays: positiveInteger('REFRESH_TOKEN_TTL_DAYS', 30),
   bcryptRounds: positiveInteger('BCRYPT_ROUNDS', 12),
@@ -54,6 +62,7 @@ const env = Object.freeze({
   ),
   seedAdminName: process.env.SEED_ADMIN_NAME,
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL,
+  seedAdminPhone: process.env.SEED_ADMIN_PHONE,
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
   seedAdminInstituteId: process.env.SEED_ADMIN_INSTITUTE_ID,
   seedAdminInstituteName: process.env.SEED_ADMIN_INSTITUTE_NAME,

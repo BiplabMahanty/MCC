@@ -2,6 +2,12 @@ const { z } = require('zod');
 
 const { paginationFields, objectId } = require('./admin/common.validators');
 
+const phone = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ''))
+  .refine((value) => /^\d{10,15}$/.test(value), 'Enter a valid mobile number.');
+
 const slug = z
   .string()
   .trim()
@@ -20,6 +26,7 @@ const instituteCreateSchema = z
     plan: z.enum(['free', 'pro', 'enterprise']).default('free'),
     admin: z.object({
       name: z.string().trim().min(2).max(100),
+      phone,
       password: z.string().min(6).max(128),
     }),
   })

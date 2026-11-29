@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { getCurrentAcademicSession } from '../../../utils/academicSession';
 
 const DEFAULTS = {
   name: '',
   examType: '',
-  academicSession: '',
+  academicSession: getCurrentAcademicSession(),
   batchId: '',
   subjectId: '',
   durationMinutes: '',
@@ -16,6 +17,9 @@ const DEFAULTS = {
   negativeMarks: '0',
   instructions: '',
   questionSetId: '',
+  questionSetIds: [],
+  questionCount: 0,
+  questionIds: [],
 };
 
 export const ExamDraftContext = createContext(null);
@@ -52,7 +56,10 @@ export default function ExamDraftProvider({ children }) {
       marksPerQuestion: prefill.marksPerQuestion ? String(prefill.marksPerQuestion) : '',
       negativeMarks: prefill.negativeMarks ? String(prefill.negativeMarks) : '0',
       instructions: prefill.instructions ?? '',
-      questionSetId: prefill.questionSetId ?? '',
+      questionSetId: prefill.questionSetId ?? prefill.questionSetIds?.[0] ?? '',
+      questionSetIds: prefill.questionSetIds ?? (prefill.questionSetId ? [prefill.questionSetId] : []),
+      questionCount: prefill.questionCount ?? prefill.questions?.length ?? 0,
+      questionIds: prefill.questionIds ?? [],
     });
   }, []);
 

@@ -6,6 +6,7 @@ import roles from '../constants/roles';
 import AdminWelcomeScreen from '../features/auth/screens/AdminWelcomeScreen';
 import LoginScreen from '../features/auth/screens/LoginScreen';
 import SplashScreen from '../features/auth/screens/SplashScreen';
+import SessionRestoreErrorScreen from '../features/auth/screens/SessionRestoreErrorScreen';
 import UnsupportedRoleScreen from '../features/auth/screens/UnsupportedRoleScreen';
 import AdminHomeScreen from '../features/admin/screens/AdminHomeScreen';
 import AdminAnalyticsScreen from '../features/admin/screens/AdminAnalyticsScreen';
@@ -20,7 +21,12 @@ import PortalProfileScreen from '../features/portal/screens/PortalProfileScreen'
 import StudentProfileScreen from '../features/portal/screens/StudentProfileScreen';
 import StudentBatchScreen from '../features/portal/screens/StudentBatchScreen';
 import StudentAttendanceScreen from '../features/portal/screens/StudentAttendanceScreen';
-import { TeacherAssignmentsScreen, TeacherAssignmentFormScreen, TeacherAssignmentDetailScreen, TeacherMaterialsScreen } from '../features/portal/screens/TeacherContentScreen';
+import {
+  TeacherAssignmentsScreen,
+  TeacherAssignmentFormScreen,
+  TeacherAssignmentDetailScreen,
+  TeacherMaterialsScreen,
+} from '../features/portal/screens/TeacherContentScreen';
 import QuestionBankScreen from '../features/questions/screens/QuestionBankScreen';
 import QuestionFormScreen from '../features/questions/screens/QuestionFormScreen';
 import QuestionPreviewScreen from '../features/questions/screens/QuestionPreviewScreen';
@@ -35,6 +41,7 @@ import ExamEngineScreen from '../features/exams/screens/ExamEngineScreen';
 import ExamResultScreen from '../features/exams/screens/ExamResultScreen';
 import ExamReviewScreen from '../features/exams/screens/ExamReviewScreen';
 import StudentResultsScreen from '../features/exams/screens/StudentResultsScreen';
+import StudentExamAnalysisScreen from '../features/exams/screens/StudentExamAnalysisScreen';
 import TeacherExamAnalyticsScreen from '../features/exams/screens/TeacherExamAnalyticsScreen';
 import TeacherDetailScreen from '../features/admin/screens/TeacherDetailScreen';
 import FeePlanListScreen from '../features/admin/screens/FeePlanListScreen';
@@ -74,12 +81,23 @@ const ADMIN_PUSH_SCREENS = (
     <Stack.Screen name="AdminEntityList" component={EntityListScreen} />
     <Stack.Screen name="AdminEntityForm" component={EntityFormScreen} />
     <Stack.Screen name="AdminAnalytics" component={AdminAnalyticsScreen} />
-    <Stack.Screen name="AdminQuestionBank" component={QuestionBankScreen} initialParams={{ role: 'admin' }} />
+    <Stack.Screen
+      name="AdminQuestionBank"
+      component={QuestionBankScreen}
+      initialParams={{ role: 'admin' }}
+    />
     <Stack.Screen name="QuestionForm" component={QuestionFormScreen} />
     <Stack.Screen name="QuestionPreview" component={QuestionPreviewScreen} />
-    <Stack.Screen name="AdminExamList" component={ExamListScreen} initialParams={{ role: 'admin' }} />
+    <Stack.Screen
+      name="AdminExamList"
+      component={ExamListScreen}
+      initialParams={{ role: 'admin' }}
+    />
     <Stack.Screen name="ExamForm" component={ExamFormScreen} />
-    <Stack.Screen name="QuestionSetSelector" component={QuestionSetSelectorScreen} />
+    <Stack.Screen
+      name="QuestionSetSelector"
+      component={QuestionSetSelectorScreen}
+    />
     <Stack.Screen name="QuestionSetList" component={QuestionSetListScreen} />
     <Stack.Screen name="QuestionSetForm" component={QuestionSetFormScreen} />
     <Stack.Screen name="ExamDetail" component={ExamDetailScreen} />
@@ -202,9 +220,19 @@ function AdminTabNavigator() {
 
 // ── Root navigator ──────────────────────────────────────────────────────────
 export default function RootNavigator() {
-  const { initializing, user } = useAuth();
+  const { initializationError, initializing, retrySessionRestore, user } =
+    useAuth();
 
   if (initializing) return <SplashScreen />;
+
+  if (initializationError) {
+    return (
+      <SessionRestoreErrorScreen
+        message={initializationError}
+        onRetry={retrySessionRestore}
+      />
+    );
+  }
 
   if (!user) {
     return (
@@ -230,20 +258,78 @@ export default function RootNavigator() {
     return (
       <Stack.Navigator key={user.role} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} />
-        <Stack.Screen name="TeacherProfile" component={PortalProfileScreen} initialParams={{ role: 'teacher' }} />
-        <Stack.Screen name="TeacherBatches" component={PortalCollectionScreen} initialParams={{ role: 'teacher', resource: 'batches', title: 'Assigned batches' }} />
-        <Stack.Screen name="TeacherSubjects" component={PortalCollectionScreen} initialParams={{ role: 'teacher', resource: 'subjects', title: 'Assigned subjects' }} />
-        <Stack.Screen name="TeacherStudents" component={PortalCollectionScreen} initialParams={{ role: 'teacher', resource: 'students', title: 'Students' }} />
-        <Stack.Screen name="TeacherAssignments" component={TeacherAssignmentsScreen} />
-        <Stack.Screen name="TeacherAssignmentForm" component={TeacherAssignmentFormScreen} />
-        <Stack.Screen name="TeacherAssignmentDetail" component={TeacherAssignmentDetailScreen} />
-        <Stack.Screen name="TeacherMaterials" component={TeacherMaterialsScreen} />
-        <Stack.Screen name="TeacherQuestionBank" component={QuestionBankScreen} initialParams={{ role: 'teacher' }} />
-        <Stack.Screen name="QuestionPreview" component={QuestionPreviewScreen} />
-        <Stack.Screen name="TeacherExamList" component={ExamListScreen} initialParams={{ role: 'teacher' }} />
+        <Stack.Screen
+          name="TeacherProfile"
+          component={PortalProfileScreen}
+          initialParams={{ role: 'teacher' }}
+        />
+        <Stack.Screen
+          name="TeacherBatches"
+          component={PortalCollectionScreen}
+          initialParams={{
+            role: 'teacher',
+            resource: 'batches',
+            title: 'Assigned batches',
+          }}
+        />
+        <Stack.Screen
+          name="TeacherSubjects"
+          component={PortalCollectionScreen}
+          initialParams={{
+            role: 'teacher',
+            resource: 'subjects',
+            title: 'Assigned subjects',
+          }}
+        />
+        <Stack.Screen
+          name="TeacherStudents"
+          component={PortalCollectionScreen}
+          initialParams={{
+            role: 'teacher',
+            resource: 'students',
+            title: 'Students',
+          }}
+        />
+        <Stack.Screen
+          name="TeacherAssignments"
+          component={TeacherAssignmentsScreen}
+        />
+        <Stack.Screen
+          name="TeacherAssignmentForm"
+          component={TeacherAssignmentFormScreen}
+        />
+        <Stack.Screen
+          name="TeacherAssignmentDetail"
+          component={TeacherAssignmentDetailScreen}
+        />
+        <Stack.Screen
+          name="TeacherMaterials"
+          component={TeacherMaterialsScreen}
+        />
+        <Stack.Screen
+          name="TeacherQuestionBank"
+          component={QuestionBankScreen}
+          initialParams={{ role: 'teacher' }}
+        />
+        <Stack.Screen
+          name="QuestionPreview"
+          component={QuestionPreviewScreen}
+        />
+        <Stack.Screen
+          name="TeacherExamList"
+          component={ExamListScreen}
+          initialParams={{ role: 'teacher' }}
+        />
         <Stack.Screen name="ExamDetail" component={ExamDetailScreen} />
-        <Stack.Screen name="TeacherExamAnalytics" component={TeacherExamAnalyticsScreen} />
-        <Stack.Screen name="TeacherSchedule" component={ScheduleScreen} initialParams={{ role: 'teacher' }} />
+        <Stack.Screen
+          name="TeacherExamAnalytics"
+          component={TeacherExamAnalyticsScreen}
+        />
+        <Stack.Screen
+          name="TeacherSchedule"
+          component={ScheduleScreen}
+          initialParams={{ role: 'teacher' }}
+        />
       </Stack.Navigator>
     );
   }
@@ -254,19 +340,53 @@ export default function RootNavigator() {
         <Stack.Screen name="StudentHome" component={StudentHomeScreen} />
         <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
         <Stack.Screen name="StudentBatch" component={StudentBatchScreen} />
-        <Stack.Screen name="StudentAttendance" component={StudentAttendanceScreen} />
-        <Stack.Screen name="StudentSubjects" component={PortalCollectionScreen} initialParams={{ role: 'student', resource: 'subjects', title: 'Subjects' }} />
-        <Stack.Screen name="StudentTeachers" component={PortalCollectionScreen} initialParams={{ role: 'student', resource: 'teachers', title: 'Teachers' }} />
-        <Stack.Screen name="StudentExamList" component={ExamListScreen} initialParams={{ role: 'student' }} />
+        <Stack.Screen
+          name="StudentAttendance"
+          component={StudentAttendanceScreen}
+        />
+        <Stack.Screen
+          name="StudentSubjects"
+          component={PortalCollectionScreen}
+          initialParams={{
+            role: 'student',
+            resource: 'subjects',
+            title: 'Subjects',
+          }}
+        />
+        <Stack.Screen
+          name="StudentTeachers"
+          component={PortalCollectionScreen}
+          initialParams={{
+            role: 'student',
+            resource: 'teachers',
+            title: 'Teachers',
+          }}
+        />
+        <Stack.Screen
+          name="StudentExamList"
+          component={ExamListScreen}
+          initialParams={{ role: 'student' }}
+        />
         <Stack.Screen name="ExamDetail" component={ExamDetailScreen} />
-        <Stack.Screen name="StudentExamInstructions" component={ExamInstructionsScreen} />
+        <Stack.Screen
+          name="StudentExamInstructions"
+          component={ExamInstructionsScreen}
+        />
         <Stack.Screen name="StudentExamEngine" component={ExamEngineScreen} />
         <Stack.Screen name="StudentExamResult" component={ExamResultScreen} />
         <Stack.Screen name="ExamReview" component={ExamReviewScreen} />
-        <Stack.Screen name="ExamInstructions" component={ExamInstructionsScreen} />
+        <Stack.Screen
+          name="ExamInstructions"
+          component={ExamInstructionsScreen}
+        />
         <Stack.Screen name="ExamEngine" component={ExamEngineScreen} />
         <Stack.Screen name="StudentResults" component={StudentResultsScreen} />
-        <Stack.Screen name="StudentSchedule" component={ScheduleScreen} initialParams={{ role: 'student' }} />
+        <Stack.Screen name="StudentExamAnalysis" component={StudentExamAnalysisScreen} />
+        <Stack.Screen
+          name="StudentSchedule"
+          component={ScheduleScreen}
+          initialParams={{ role: 'student' }}
+        />
       </Stack.Navigator>
     );
   }

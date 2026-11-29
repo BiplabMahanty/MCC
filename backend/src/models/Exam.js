@@ -24,6 +24,8 @@ const snapshotQuestionSchema = new mongoose.Schema(
     correctOptionIndex: { type: Number, required: true, select: false },
     topic: { type: String, required: true },
     difficulty: { type: String, required: true },
+    subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+    chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null },
   },
   { _id: false },
 );
@@ -53,7 +55,7 @@ const examSchema = new mongoose.Schema(
     subjectId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Subject',
-      required: true,
+      required: false,
       index: true,
     },
     teacherIds: {
@@ -63,9 +65,18 @@ const examSchema = new mongoose.Schema(
     questionSetId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'QuestionSet',
-      required: true,
+      required: false,
       index: true,
     },
+    // New exams can combine question sets from multiple subjects/chapters.
+    // questionSetId remains for backwards compatibility with older exams.
+    questionSetIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'QuestionSet' }],
+      default: [],
+      index: true,
+    },
+    // Legacy direct-question input retained for older clients.
+    questionIds: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }], default: [] },
     // Populated at publish time; never modified after publish
     questions: { type: [snapshotQuestionSchema], default: [] },
     durationMinutes: { type: Number, required: true, min: 1, max: 600 },

@@ -9,6 +9,7 @@ function createUser(overrides = {}) {
     instituteId: '66f000000000000000000010',
     name: 'Teacher User',
     email: 'teacher@example.com',
+    phone: '919876543210',
     passwordHash: 'strong-password',
     role: 'teacher',
     refreshTokens: [

@@ -2,6 +2,12 @@ const { z } = require('zod');
 
 const { dateOnly, objectId, paginationFields } = require('./common.validators');
 
+const phone = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ''))
+  .refine((value) => /^\d{10,15}$/.test(value), 'Enter a valid mobile number.');
+
 const profileImageSchema = z
   .object({
     url: z.string().url().max(2048),
@@ -18,7 +24,7 @@ const commonPersonFields = {
     .email()
     .max(254)
     .transform((value) => value.toLowerCase()),
-  phone: z.string().trim().max(20).default(''),
+  phone,
   isActive: z.boolean().default(true),
 };
 

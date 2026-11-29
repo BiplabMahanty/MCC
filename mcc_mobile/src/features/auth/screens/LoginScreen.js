@@ -30,14 +30,14 @@ const colors = {
   error: '#A91224',
 };
 
-function validate(email, password) {
+function validate(phone, password) {
   const nextErrors = {};
-  const normalizedEmail = email.trim();
+  const normalizedPhone = phone.trim().replace(/\D/g, '');
 
-  if (!normalizedEmail) {
-    nextErrors.email = 'Email is required.';
-  } else if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
-    nextErrors.email = 'Enter a valid email address.';
+  if (!normalizedPhone) {
+    nextErrors.phone = 'Mobile number is required.';
+  } else if (!/^\d{10,15}$/.test(normalizedPhone)) {
+    nextErrors.phone = 'Enter a valid mobile number.';
   }
 
   if (!password) {
@@ -66,12 +66,9 @@ function BackChevron() {
   return <View style={styles.backChevron} />;
 }
 
-function EnvelopeIcon() {
+function PhoneIcon() {
   return (
-    <View style={styles.envelope}>
-      <View style={[styles.envelopeFold, styles.envelopeFoldLeft]} />
-      <View style={[styles.envelopeFold, styles.envelopeFoldRight]} />
-    </View>
+    <View style={styles.phoneIcon} />
   );
 }
 
@@ -105,7 +102,7 @@ function ShieldIcon() {
 function FieldIcon({ type }) {
   return (
     <View style={styles.iconTile}>
-      {type === 'email' ? <EnvelopeIcon /> : <LockIcon />}
+      {type === 'phone' ? <PhoneIcon /> : <LockIcon />}
     </View>
   );
 }
@@ -142,17 +139,17 @@ function FormField({
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
   const passwordInput = useRef(null);
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [errors, setErrors] = useState({});
   const [requestError, setRequestError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  function handleEmailChange(value) {
-    setEmail(value);
-    if (errors.email) {
-      setErrors((current) => ({ ...current, email: undefined }));
+  function handlePhoneChange(value) {
+    setPhone(value);
+    if (errors.phone) {
+      setErrors((current) => ({ ...current, phone: undefined }));
     }
   }
 
@@ -180,7 +177,7 @@ export default function LoginScreen({ navigation }) {
   }
 
   async function handleLogin() {
-    const nextErrors = validate(email, password);
+    const nextErrors = validate(phone, password);
     setErrors(nextErrors);
     setRequestError('');
 
@@ -190,7 +187,7 @@ export default function LoginScreen({ navigation }) {
 
     try {
       setSubmitting(true);
-      await login({ email: email.trim().toLowerCase(), password });
+      await login({ phone: phone.trim().replace(/\D/g, ''), password });
     } catch (error) {
       setRequestError(error.message || 'Unable to sign in. Please try again.');
     } finally {
@@ -243,17 +240,17 @@ export default function LoginScreen({ navigation }) {
               <View style={styles.fields}>
                 <FormField
                   autoCapitalize="none"
-                  autoComplete="email"
-                  error={errors.email}
-                  icon="email"
-                  inputMode="email"
-                  label="Email address"
-                  onChangeText={handleEmailChange}
+                  autoComplete="tel"
+                  error={errors.phone}
+                  icon="phone"
+                  inputMode="tel"
+                  label="Mobile number"
+                  onChangeText={handlePhoneChange}
                   onSubmitEditing={() => passwordInput.current?.focus()}
-                  placeholder="Enter your email"
+                  placeholder="Enter your mobile number"
                   returnKeyType="next"
-                  textContentType="emailAddress"
-                  value={email}
+                  textContentType="telephoneNumber"
+                  value={phone}
                 />
                 <FormField
                   autoCapitalize="none"
@@ -501,6 +498,14 @@ const styles = StyleSheet.create({
   envelopeFoldRight: {
     right: -1,
     transform: [{ rotate: '-34deg' }],
+  },
+  phoneIcon: {
+    borderColor: colors.inputLabel,
+    borderRadius: 5,
+    borderWidth: 2,
+    height: 20,
+    transform: [{ rotate: '-35deg' }],
+    width: 12,
   },
   lockIcon: {
     height: 19,

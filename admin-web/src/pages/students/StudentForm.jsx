@@ -10,6 +10,7 @@ import Avatar from '../../components/ui/Avatar';
 import { useToast } from '../../components/ui/Toast';
 import { useCreateStudent, useUpdateStudent } from '../../hooks/useStudents';
 import { uploadProfileImage } from '../../api/uploads';
+import { getStudentPassword } from '../../api/students';
 import client from '../../api/client';
 
 function useBatches() {
@@ -31,6 +32,9 @@ export default function StudentForm({ open, onClose, student }) {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState(null);
+  const [loadingCurrentPassword, setLoadingCurrentPassword] = useState(false);
   const fileRef = useRef();
 
   const {
@@ -62,7 +66,20 @@ export default function StudentForm({ open, onClose, student }) {
       setImagePreview(null);
     }
     setImageFile(null);
+    setShowPassword(false);
+    setCurrentPassword(null);
   }, [open, student]);
+
+  const revealCurrentPassword = async () => {
+    setLoadingCurrentPassword(true);
+    try {
+      setCurrentPassword(await getStudentPassword(student._id));
+    } catch (err) {
+      toast.error(err.response?.data?.message ?? 'Unable to reveal this password.');
+    } finally {
+      setLoadingCurrentPassword(false);
+    }
+  };
 
   const onFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -130,14 +147,38 @@ export default function StudentForm({ open, onClose, student }) {
               {...register('name', { required: 'Name is required', minLength: { value: 2, message: 'Min 2 characters' } })} />
             <Input label="Email *" type="email" placeholder="alice@example.com" autoComplete="off" error={errors.email?.message}
               {...register('email', { required: 'Email is required', pattern: { value: /\S+@\S+\.\S+/, message: 'Invalid email' } })} />
-            <Input label="Phone" placeholder="+91 98765 43210"
-              {...register('phone')} />
+            <Input label="Phone *" placeholder="+91 98765 43210" error={errors.phone?.message}
+              {...register('phone', { required: 'Phone is required', pattern: { value: /^\+?[\d\s-]{10,20}$/, message: 'Invalid phone number' } })} />
             <Input label="Student Code *" placeholder="STU001" error={errors.studentCode?.message}
               {...register('studentCode', { required: 'Student code is required' })} />
-            <Input
-              label={isEdit ? 'Password (leave blank to keep)' : 'Password *'}
-              type="password" placeholder="••••••••" autoComplete="new-password" error={errors.password?.message}
-              {...register('password', isEdit ? {} : { required: 'Password is required', minLength: { value: 8, message: 'Min 8 characters' } })} />
+            <div className="relative">
+              {isEdit && (
+                <div className="mb-3">
+                  <div className="flex items-end gap-2">
+                    <Input label="Current Password" type="text" value={currentPassword ?? 'Hidden until revealed'} readOnly />
+                    <Button type="button" variant="secondary" size="sm" onClick={revealCurrentPassword} loading={loadingCurrentPassword}>
+                      {currentPassword ? 'Refresh' : 'Reveal'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <Input
+                label={isEdit ? 'New Password (leave blank to keep current)' : 'Password *'}
+                type={showPassword ? 'text' : 'password'} placeholder="••••••••" autoComplete="new-password" error={errors.password?.message}
+                {...register('password', isEdit ? {} : { required: 'Password is required', minLength: { value: 8, message: 'Min 8 characters' } })} />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-7 text-text-muted hover:text-text-primary"
+              >
+                {showPassword ? '👁️' : '🗨️'}
+              </button>
+              {isEdit && (
+                <p className="mt-1 text-xs text-text-muted">
+                  The current password cannot be viewed because it is securely hashed. Enter a new password to replace it.
+                </p>
+              )}
+            </div>
             <Select label="Batch" options={batchOptions} placeholder="No batch assigned"
               {...register('batchId')} />
             <Input label="Date of Birth" type="date"

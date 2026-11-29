@@ -8,6 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 
 import * as authApi from '../features/auth/services/authApi';
+import { getHealth } from '../features/health/services/healthApi';
 import {
   getRefreshToken,
   removeRefreshToken,
@@ -39,6 +40,8 @@ export default function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(null);
   const [user, setUser] = useState(null);
   const [initializing, setInitializing] = useState(true);
+  const [initializationError, setInitializationError] = useState(null);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
 
   const applySession = useCallback(async (session) => {
     await saveRefreshToken(session.refreshToken);
@@ -94,15 +97,58 @@ export default function AuthProvider({ children }) {
 
     async function initializeSession() {
       const minimumSplash = wait(STARTUP_SCREEN_MINIMUM_MS);
+      let restored = false;
+      let apiAvailable = false;
+      let apiError = null;
+
+      const apiHealth = getHealth({
+        signal: startupAbortController.signal,
+      })
+        .then(() => {
+          apiAvailable = true;
+          return true;
+        })
+        .catch((error) => {
+          apiError = error;
+          return false;
+        });
+
       const sessionRestore = refreshSession({
         signal: startupAbortController.signal,
+      }).then((result) => {
+        restored = result;
+        return result;
       });
-      const sessionTimeout = wait(STARTUP_SESSION_TIMEOUT_MS);
 
-      await Promise.race([sessionRestore, sessionTimeout]);
+      const sessionTimeout = wait(STARTUP_SESSION_TIMEOUT_MS).then(() => {
+        startupAbortController.abort();
+        return false;
+      });
+
+      await Promise.race([
+        Promise.all([apiHealth, sessionRestore]),
+        sessionTimeout,
+      ]);
       await minimumSplash;
 
       if (active) {
+        // A refresh failure with a token still in secure storage is a
+        // temporary restore problem, not proof that the user is logged out.
+        // Keep the login navigator out of the tree until the user retries or
+        // the refresh token is explicitly rejected and removed.
+        const storedRefreshToken = await getRefreshToken();
+        if (!apiAvailable) {
+          setInitializationError(
+            apiError?.message ||
+              'Cannot connect to the API. Check your internet connection and try again.',
+          );
+        } else if (!restored && storedRefreshToken) {
+          setInitializationError(
+            'Your session could not be restored. Check your connection and try again.',
+          );
+        } else {
+          setInitializationError(null);
+        }
         setInitializing(false);
       }
     }
@@ -114,7 +160,13 @@ export default function AuthProvider({ children }) {
       startupAbortController.abort();
       setRefreshHandler(null);
     };
-  }, [refreshSession]);
+  }, [restoreAttempt, refreshSession]);
+
+  const retrySessionRestore = useCallback(() => {
+    setInitializationError(null);
+    setInitializing(true);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
 
   const login = useCallback(
     async (credentials) => {
@@ -144,18 +196,22 @@ export default function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       accessToken,
+      initializationError,
       initializing,
       login,
       logout,
+      retrySessionRestore,
       refreshSession,
       updateUser,
       user,
     }),
     [
       accessToken,
+      initializationError,
       initializing,
       login,
       logout,
+      retrySessionRestore,
       refreshSession,
       updateUser,
       user,

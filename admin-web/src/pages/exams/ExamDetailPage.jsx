@@ -209,7 +209,7 @@ export default function ExamDetailPage() {
       {tab === 'overview' && (
         <div className="bg-card border border-border rounded-xl p-5 space-y-3">
           <InfoRow label="Batch" value={exam.batchId?.name} />
-          <InfoRow label="Subject" value={exam.subjectId?.name} />
+          <InfoRow label="Subjects" value={exam.questionSetIds?.map((set) => set.subjectId?.name).filter(Boolean).filter((name, i, names) => names.indexOf(name) === i).join(', ') || exam.subjectId?.name || 'Multiple / not specified'} />
           <InfoRow label="Teachers" value={exam.teacherIds?.map((t) => t.name).join(', ') || '—'} />
           <InfoRow label="Start Time" value={fmt(exam.startTime)} />
           <InfoRow label="End Time" value={fmt(exam.endTime)} />
@@ -217,7 +217,8 @@ export default function ExamDetailPage() {
           <InfoRow label="Total Marks" value={exam.totalMarks} />
           <InfoRow label="Marks / Question" value={exam.marksPerQuestion} />
           <InfoRow label="Negative Marking" value={exam.negativeMarking ? `Yes (−${exam.negativeMarks} per wrong)` : 'No'} />
-          <InfoRow label="Questions" value={exam.questionIds?.length ?? 0} />
+          <InfoRow label="Question Sets" value={exam.questionSetIds?.length ?? (exam.questionSetId ? 1 : 0)} />
+          <InfoRow label="Questions" value={exam.questions?.length ?? exam.questionIds?.length ?? 0} />
           {exam.instructions && (
             <div className="pt-2 border-t border-border">
               <p className="text-xs text-text-muted mb-1">Instructions</p>

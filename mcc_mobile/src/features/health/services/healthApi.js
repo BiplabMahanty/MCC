@@ -10,7 +10,7 @@ export async function getHealth({ signal } = {}) {
     });
   } catch {
     throw new Error(
-      `Turn on your mobile data or connect to a Wi-Fi network.`,
+      'Cannot connect to the API. Check your internet connection or make sure the server is running.',
     );
   }
 

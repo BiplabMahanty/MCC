@@ -165,6 +165,24 @@ const selection = `name email phone role instituteId isActive ${profileKey} crea
     return serializePerson(person, profileKey);
   }
 
+  async function getPassword(instituteId, id) {
+    const person = await User.findOne({
+      _id: id,
+      instituteId,
+      role,
+      isDeleted: false,
+    }).select('+passwordEncrypted');
+
+    if (!person) {
+      throw new AppError('Record not found.', 404, 'NOT_FOUND');
+    }
+    if (!person.passwordEncrypted) {
+      throw new AppError('Password reveal is unavailable until this user resets their password.', 409, 'PASSWORD_RESET_REQUIRED');
+    }
+
+    return person.decryptPassword();
+  }
+
   async function remove(instituteId, id) {
     const person = await User.findOneAndUpdate(
       { _id: id, instituteId, role, isDeleted: false },
@@ -189,6 +207,7 @@ const selection = `name email phone role instituteId isActive ${profileKey} crea
     list,
     remove,
     update,
+    getPassword,
   };
 }
 

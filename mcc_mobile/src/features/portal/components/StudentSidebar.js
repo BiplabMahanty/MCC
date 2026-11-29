@@ -30,6 +30,7 @@ const MENU_GROUPS = [
     items: [
       { label: 'Exams', icon: '✓', route: 'StudentExamList' },
       { label: 'Results', icon: '▥', route: 'StudentResults' },
+      { label: 'Exam Analysis', icon: '▤', route: 'StudentExamAnalysis' },
       { label: 'Schedule', icon: '▦', route: 'StudentSchedule' },
       { label: 'Attendance', icon: '◷', route: 'StudentAttendance' },
     ],

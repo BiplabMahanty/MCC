@@ -28,10 +28,14 @@ export default function QuestionPickerScreen({ navigation, route }) {
     subjectId: subjectId || undefined,
   });
 
-  const items = useMemo(
-    () => query.data?.pages.flatMap((p) => p.data) ?? [],
-    [query.data],
-  );
+  const items = useMemo(() => {
+    const seen = new Set();
+    return (query.data?.pages.flatMap((p) => p.data) ?? []).filter((item) => {
+      if (seen.has(item._id)) return false;
+      seen.add(item._id);
+      return true;
+    });
+  }, [query.data]);
 
   function toggle(id) {
     setSelected((prev) => {

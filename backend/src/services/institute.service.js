@@ -43,6 +43,7 @@ async function createInstitute(data) {
         instituteId: institute._id,
         name: admin.name,
         email: institute.contactEmail,
+        phone: admin.phone,
         passwordHash: admin.password,
         role: ROLES.ADMIN,
       }],
