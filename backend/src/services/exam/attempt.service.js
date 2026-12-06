@@ -51,7 +51,12 @@ async function startAttempt(studentId, instituteId, examId) {
   await verifyStudentBatch(studentId, instituteId, exam.batchId);
 
   const now = new Date();
+  const examStart = new Date(exam.startTime);
   const examEnd = new Date(exam.endTime);
+
+  if (now < examStart) {
+    throw new AppError('This exam has not started yet.', 400, 'EXAM_NOT_STARTED');
+  }
 
   if (now > examEnd) {
     throw new AppError('This exam has already ended.', 400, 'EXAM_ENDED');

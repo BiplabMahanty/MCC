@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import {
   Linking,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -115,13 +116,31 @@ function AssignmentCard({ item, width }) {
       </View>
       <View style={styles.slideCardFooter}>
         <Text style={styles.dueText}>📅 Due: {formatDue(item.dueAt)}</Text>
-        {item.attachments?.length > 0 && (
-          <Text style={styles.attachText}>
-            📎 {item.attachments.length} file
-            {item.attachments.length > 1 ? 's' : ''}
-          </Text>
-        )}
       </View>
+      {item.attachments?.length > 0 && (
+        <View style={styles.assignmentAttachments}>
+          {item.attachments.map((attachment) => (
+            <Pressable
+              key={attachment.storageKey || attachment.url}
+              style={styles.assignmentAttachment}
+              onPress={() => attachment.url && Linking.openURL(attachment.url)}
+            >
+              {attachment.mimeType?.startsWith('image/') ? (
+                <Image
+                  source={{ uri: attachment.url }}
+                  style={styles.assignmentAttachmentImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Text style={styles.assignmentAttachmentIcon}>📄</Text>
+              )}
+              <Text style={styles.assignmentAttachmentName} numberOfLines={1}>
+                {attachment.name || 'Attachment'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -220,7 +239,9 @@ export default function StudentHomeScreen({ navigation }) {
   const { user, logout } = useAuth();
   const { width: screenWidth } = useWindowDimensions();
   const [sidebarVisible, setSidebarVisible] = useState(false);
-  const sliderWidth = Math.max(screenWidth - 32, 280);
+  // The slider is rendered inside the padded dashboard section. Account for
+  // both the screen padding and the section padding so cards stay in bounds.
+  const sliderWidth = Math.max(screenWidth - 64, 248);
 
   const dashQuery = useQuery({
     queryKey: ['portal', 'student', 'dashboard'],
@@ -643,9 +664,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.dashBorder,
   },
-  slideCardTop: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  slideCardTop: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    minWidth: 0,
+  },
   slideIconCircle: { display: 'none' },
-  slideCardMeta: { flex: 1, gap: 2 },
+  slideCardMeta: { flex: 1, minWidth: 0, gap: 2 },
   slideCardTitle: { fontSize: 15, fontWeight: '900', color: colors.dashText },
   slideCardDesc: { fontSize: 12, color: colors.dashSubText },
   statusBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
@@ -659,6 +685,23 @@ const styles = StyleSheet.create({
   slideCardFooter: { flexDirection: 'row', gap: 12 },
   dueText: { fontSize: 12, color: colors.dashSubText },
   attachText: { fontSize: 12, color: colors.dashSubText },
+  assignmentAttachments: { gap: 8 },
+  assignmentAttachment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.dashCard,
+    borderRadius: 8,
+    padding: 6,
+  },
+  assignmentAttachmentImage: { width: 42, height: 42, borderRadius: 6 },
+  assignmentAttachmentIcon: { fontSize: 24, width: 42, textAlign: 'center' },
+  assignmentAttachmentName: {
+    flex: 1,
+    fontSize: 11,
+    color: colors.dashGreenAccent,
+    fontWeight: '700',
+  },
 
   // Dots
   dotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

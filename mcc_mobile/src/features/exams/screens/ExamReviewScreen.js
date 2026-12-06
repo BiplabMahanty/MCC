@@ -1,5 +1,6 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useState, useEffect } from 'react';
 
 import ErrorState from '../../../components/common/ErrorState';
 import Loader from '../../../components/common/Loader';
@@ -7,7 +8,7 @@ import Screen from '../../../components/common/Screen';
 import colors from '../../../theme/colors';
 import { ContentRenderer } from '../../questions/components/QuestionRenderer';
 import StudentPageHeader from '../../portal/components/StudentPageHeader';
-import { useAttemptReview } from '../hooks/useExamAttempt';
+import { useAttemptReview, useTeacherStudentAnswerReview } from '../hooks/useExamAttempt';
 
 const VERDICT_CONFIG = {
   correct: {
@@ -126,9 +127,29 @@ function QuestionCard({ item, number }) {
 }
 
 export default function ExamReviewScreen({ navigation, route }) {
-  const { examId } = route.params;
-  const { data, isPending, error, refetch, isFetching } =
-    useAttemptReview(examId);
+  const { examId, studentId, studentName } = route.params;
+  const isTeacherView = !!studentId;
+  const [selectedFilter, setSelectedFilter] = useState('all');
+
+  const studentReview = useAttemptReview(examId);
+  const teacherReview = useTeacherStudentAnswerReview(examId, studentId);
+
+  const { data, isPending, error, refetch, isFetching } = isTeacherView
+    ? teacherReview
+    : studentReview;
+
+  useEffect(() => {
+    if (error) {
+      const title = error.code === 'RESULTS_NOT_PUBLISHED' ? 'Results Not Published' : 'Error';
+      const message = error.code === 'RESULTS_NOT_PUBLISHED' 
+        ? 'Results have not been published yet. Please check back later.'
+        : error.message || 'Failed to load review';
+      
+      Alert.alert(title, message, [
+        { text: 'OK', onPress: () => navigation.goBack() }
+      ]);
+    }
+  }, [error, navigation]);
 
   if (isPending)
     return (
@@ -137,16 +158,12 @@ export default function ExamReviewScreen({ navigation, route }) {
       </Screen>
     );
 
-  if (error)
-    return (
-      <Screen>
-        <ErrorState
-          message={error.message}
-          onRetry={refetch}
-          retrying={isFetching}
-        />
-      </Screen>
-    );
+  if (error) return null;
+
+  const filteredQuestions = data?.questions?.filter((q) => {
+    if (selectedFilter === 'all') return true;
+    return q.verdict === selectedFilter;
+  }) ?? [];
 
   return (
     <Screen fullBleed>
@@ -156,6 +173,12 @@ export default function ExamReviewScreen({ navigation, route }) {
         subtitle={data.examName}
         onBack={navigation.goBack}
       />
+      {isTeacherView && studentName && (
+        <View style={styles.studentInfo}>
+          <Text style={styles.studentLabel}>Student:</Text>
+          <Text style={styles.studentName}>{studentName}</Text>
+        </View>
+      )}
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -211,8 +234,76 @@ export default function ExamReviewScreen({ navigation, route }) {
           </View>
         </View>
 
+        {/* Filter buttons */}
+        <View style={styles.filterRow}>
+          <TouchableOpacity
+            style={[
+              styles.filterBtn,
+              selectedFilter === 'all' && styles.filterBtnActive,
+            ]}
+            onPress={() => setSelectedFilter('all')}
+          >
+            <Text
+              style={[
+                styles.filterBtnText,
+                selectedFilter === 'all' && styles.filterBtnTextActive,
+              ]}
+            >
+              All
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.filterBtn,
+              selectedFilter === 'correct' && styles.filterBtnActive,
+            ]}
+            onPress={() => setSelectedFilter('correct')}
+          >
+            <Text
+              style={[
+                styles.filterBtnText,
+                selectedFilter === 'correct' && styles.filterBtnTextActive,
+              ]}
+            >
+              Correct
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.filterBtn,
+              selectedFilter === 'wrong' && styles.filterBtnActive,
+            ]}
+            onPress={() => setSelectedFilter('wrong')}
+          >
+            <Text
+              style={[
+                styles.filterBtnText,
+                selectedFilter === 'wrong' && styles.filterBtnTextActive,
+              ]}
+            >
+              Wrong
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.filterBtn,
+              selectedFilter === 'unanswered' && styles.filterBtnActive,
+            ]}
+            onPress={() => setSelectedFilter('unanswered')}
+          >
+            <Text
+              style={[
+                styles.filterBtnText,
+                selectedFilter === 'unanswered' && styles.filterBtnTextActive,
+              ]}
+            >
+              Skipped
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Question cards */}
-        {data.questions.map((q) => (
+        {filteredQuestions.map((q) => (
           <QuestionCard key={q.index} item={q} number={q.index + 1} />
         ))}
       </ScrollView>
@@ -222,6 +313,55 @@ export default function ExamReviewScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   content: { gap: 16, padding: 16, paddingBottom: 40 },
+
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+  },
+  filterBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.mutedText,
+  },
+  filterBtnTextActive: {
+    color: colors.white,
+  },
+
+  studentInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.dashBg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  studentLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.mutedText,
+  },
+  studentName: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.black,
+  },
 
   summaryRow: { flexDirection: 'row', gap: 8 },
   summaryChip: {

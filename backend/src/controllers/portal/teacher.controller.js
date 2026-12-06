@@ -7,6 +7,15 @@ function handler(serviceMethod) {
   };
 }
 
+async function updateProfileImage(req, res) {
+  const data = await teacherService.updateProfileImage(
+    req.user._id,
+    req.user.instituteId,
+    req.body,
+  );
+  res.status(200).json({ data });
+}
+
 module.exports = {
   getBatches: handler(teacherService.getBatches),
   getChapters: handler(teacherService.getChapters),
@@ -15,4 +24,5 @@ module.exports = {
   getSchedule: handler(teacherService.getSchedule),
   getStudents: handler(teacherService.getStudents),
   getSubjects: handler(teacherService.getSubjects),
+  updateProfileImage,
 };

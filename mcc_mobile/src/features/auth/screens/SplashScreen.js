@@ -56,7 +56,12 @@ export default function SplashScreen() {
         <Animated.View
           style={[
             styles.studyAnimation,
-            { transform: [{ translateY: bookTranslateY }, { rotate: bookRotate }] },
+            {
+              transform: [
+                { translateY: bookTranslateY },
+                { rotate: bookRotate },
+              ],
+            },
           ]}
         >
           <Text style={styles.bookEmoji}>📚</Text>
@@ -67,7 +72,9 @@ export default function SplashScreen() {
           style={styles.logo}
         />
         <Text style={styles.title}>{env.instituteName}</Text>
-        <Text style={styles.subtitle}>Restoring your secure session…</Text>
+        <Text style={styles.subtitle}>
+          Connecting to the server and restoring your session…
+        </Text>
         <ActivityIndicator color={colors.primary} size="small" />
       </View>
     </Screen>

@@ -36,6 +36,32 @@ async function getProfile(userId, instituteId) {
   return publicPerson(teacher, 'teacherProfile');
 }
 
+async function updateProfileImage(userId, instituteId, imageData) {
+  const teacher = await User.findOne({
+    _id: userId,
+    instituteId,
+    role: ROLES.TEACHER,
+    isDeleted: false,
+  });
+
+  if (!teacher) {
+    throw new AppError('Teacher profile not found.', 404, 'NOT_FOUND');
+  }
+
+  if (!teacher.teacherProfile) {
+    teacher.teacherProfile = {};
+  }
+
+  teacher.teacherProfile.profileImage = {
+    url: imageData.url,
+    storageKey: imageData.storageKey,
+    mimeType: imageData.mimeType,
+  };
+
+  await teacher.save();
+  return publicPerson(teacher.toObject(), 'teacherProfile');
+}
+
 async function getBatches(userId, instituteId) {
   return Batch.find(assignedBatchFilter(userId, instituteId))
     .select('-teacherIds -isDeleted -deletedAt -__v')
@@ -159,4 +185,5 @@ module.exports = {
   getSchedule,
   getStudents,
   getSubjects,
+  updateProfileImage,
 };

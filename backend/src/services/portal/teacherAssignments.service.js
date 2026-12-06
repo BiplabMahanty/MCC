@@ -18,7 +18,7 @@ async function listAssignments(teacherId, instituteId) {
 }
 
 async function createAssignment(teacherId, instituteId, input) {
-  const { title, description, batchId, subjectId, dueAt } = input;
+  const { title, description, batchId, subjectId, dueAt, attachments } = input;
 
   if (!title || !title.trim()) {
     throw new AppError('Title is required', 400, 'VALIDATION_ERROR');
@@ -60,6 +60,7 @@ async function createAssignment(teacherId, instituteId, input) {
     title: title.trim(),
     description: description?.trim() || '',
     dueAt: new Date(dueAt),
+    attachments: attachments || [],
     createdBy: teacherId,
   });
 
@@ -89,7 +90,7 @@ async function getAssignment(teacherId, instituteId, assignmentId) {
 }
 
 async function updateAssignment(teacherId, instituteId, assignmentId, input) {
-  const { title, description, batchId, subjectId, dueAt } = input;
+  const { title, description, batchId, subjectId, dueAt, attachments } = input;
 
   const assignment = await Assignment.findOne({
     _id: assignmentId,
@@ -139,6 +140,10 @@ async function updateAssignment(teacherId, instituteId, assignmentId, input) {
 
   if (dueAt) {
     assignment.dueAt = new Date(dueAt);
+  }
+
+  if (attachments !== undefined) {
+    assignment.attachments = attachments;
   }
 
   await assignment.save();

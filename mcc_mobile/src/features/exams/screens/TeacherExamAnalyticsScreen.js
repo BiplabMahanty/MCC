@@ -83,7 +83,7 @@ function MonitorTab({ examId }) {
 
 // ── Results tab ───────────────────────────────────────────────────────────────
 
-function ResultsTab({ examId }) {
+function ResultsTab({ examId, navigation, examName }) {
   const {
     data,
     isPending,
@@ -107,6 +107,15 @@ function ResultsTab({ examId }) {
 
   const results = data.pages.flatMap((p) => p.data);
 
+  const handleCardPress = (result) => {
+    navigation.navigate('TeacherAnswerReview', {
+      examId,
+      studentId: result.studentId?._id,
+      studentName: result.studentId?.name,
+      examName,
+    });
+  };
+
   return (
     <FlatList
       data={results}
@@ -116,24 +125,26 @@ function ResultsTab({ examId }) {
       onEndReached={() => hasNextPage && fetchNextPage()}
       onEndReachedThreshold={0.3}
       renderItem={({ item: r }) => (
-        <View style={styles.resultRow}>
-          <View style={styles.resultLeft}>
-            <Text style={styles.resultName}>{r.studentId?.name ?? '—'}</Text>
-            <Text style={styles.resultSub}>{r.studentId?.email ?? ''}</Text>
-          </View>
-          <View style={styles.resultRight}>
-            <Text style={styles.resultMarks}>
-              {r.obtainedMarks}/{r.totalMarks}
-            </Text>
-            <Text style={styles.resultPct}>{r.percentage}%</Text>
-            <View style={styles.gradePill}>
-              <Text style={styles.gradePillText}>{r.grade}</Text>
+        <Pressable onPress={() => handleCardPress(r)}>
+          <View style={styles.resultRow}>
+            <View style={styles.resultLeft}>
+              <Text style={styles.resultName}>{r.studentId?.name ?? '—'}</Text>
+              <Text style={styles.resultSub}>{r.studentId?.email ?? ''}</Text>
+            </View>
+            <View style={styles.resultRight}>
+              <Text style={styles.resultMarks}>
+                {r.obtainedMarks}/{r.totalMarks}
+              </Text>
+              <Text style={styles.resultPct}>{r.percentage}%</Text>
+              <View style={styles.gradePill}>
+                <Text style={styles.gradePillText}>{r.grade}</Text>
+              </View>
+            </View>
+            <View style={styles.rankBadge}>
+              <Text style={styles.rankText}>#{r.rank ?? '—'}</Text>
             </View>
           </View>
-          <View style={styles.rankBadge}>
-            <Text style={styles.rankText}>#{r.rank ?? '—'}</Text>
-          </View>
-        </View>
+        </Pressable>
       )}
     />
   );
@@ -265,7 +276,7 @@ export default function TeacherExamAnalyticsScreen({ navigation, route }) {
 
       {/* Tab content */}
       {activeTab === 0 && <MonitorTab examId={examId} />}
-      {activeTab === 1 && <ResultsTab examId={examId} />}
+      {activeTab === 1 && <ResultsTab examId={examId} navigation={navigation} examName={examName} />}
       {activeTab === 2 && <AnalyticsTab examId={examId} />}
     </Screen>
   );

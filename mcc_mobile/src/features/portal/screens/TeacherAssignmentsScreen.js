@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { pickDocument, uploadFile } from '../../../services/fileUpload';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { apiRequest } from '../../../services/apiClient';
@@ -405,9 +406,45 @@ export function TeacherAssignmentFormScreen({ navigation, route }) {
     setShowDatePicker(false);
   };
   
+  const uploadAssignmentFile = async (file) => {
+    const uploadResponse = await apiRequest('/teacher/assignments/upload', {
+      auth: true,
+      method: 'POST',
+      body: {
+        fileName: file.name,
+        mimeType: file.type,
+        size: Math.max(0, Number(file.size) || 0),
+      },
+    });
+
+    const uploaded = uploadResponse.data;
+    await uploadFile(file, uploaded.uploadUrl, uploaded.fields);
+
+    return {
+      id: uploaded.storageKey,
+      name: file.name,
+      url: uploaded.url,
+      storageKey: uploaded.storageKey,
+      mimeType: file.type,
+      size: file.size || 0,
+    };
+  };
+
+  const addAttachment = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const uploadedFile = await uploadAssignmentFile(file);
+      setAttachments((current) => [...current, uploadedFile]);
+    } catch (error) {
+      Alert.alert('Upload failed', error.message || 'Could not upload attachment');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleAddPhoto = async () => {
     try {
-      setUploading(true);
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
@@ -416,49 +453,29 @@ export function TeacherAssignmentFormScreen({ navigation, route }) {
 
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
-        setAttachments([...attachments, {
-          id: Date.now(),
+        await addAttachment({
           uri: asset.uri,
           name: asset.fileName || `image_${Date.now()}.jpg`,
-          type: asset.type || 'image/jpeg',
+          type: asset.mimeType || 'image/jpeg',
           size: asset.fileSize || 0,
-        }]);
+        });
       }
     } catch (error) {
       Alert.alert('Error', 'Failed to pick image');
-    } finally {
-      setUploading(false);
     }
   };
 
   const handleAddPDF = async () => {
     try {
-      setUploading(true);
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets[0]) {
-        const asset = result.assets[0];
-        setAttachments([...attachments, {
-          id: Date.now(),
-          uri: asset.uri,
-          name: asset.fileName || `document_${Date.now()}.jpg`,
-          type: asset.type || 'image/jpeg',
-          size: asset.fileSize || 0,
-        }]);
-      }
+      const file = await pickDocument();
+      await addAttachment(file);
     } catch (error) {
       Alert.alert('Error', 'Failed to pick document');
-    } finally {
-      setUploading(false);
     }
   };
 
   const handleRemoveAttachment = (id) => {
-    setAttachments(attachments.filter((a) => a.id !== id));
+    setAttachments((current) => current.filter((a) => (a.id || a.storageKey || a.url) !== id));
   };
 
   const handleSave = () => {
@@ -494,8 +511,9 @@ export function TeacherAssignmentFormScreen({ navigation, route }) {
         dueAt: dateObj.toISOString(),
         attachments: attachments.map((a) => ({
           name: a.name,
-          url: a.uri,
-          mimeType: a.type,
+          url: a.url,
+          storageKey: a.storageKey,
+          mimeType: a.mimeType || a.type,
           size: a.size,
         })),
       });
@@ -656,7 +674,7 @@ export function TeacherAssignmentFormScreen({ navigation, route }) {
           {attachments.length > 0 && (
             <View style={styles.attachmentsList}>
               {attachments.map((file) => (
-                <View key={file.id} style={styles.attachmentItem}>
+                <View key={file.id || file.storageKey || file.url} style={styles.attachmentItem}>
                   <View style={styles.attachmentInfo}>
                     <Text style={styles.attachmentName} numberOfLines={1}>
                       {file.type?.includes('pdf') ? '📄' : '🖼️'} {file.name}
@@ -666,7 +684,7 @@ export function TeacherAssignmentFormScreen({ navigation, route }) {
                     </Text>
                   </View>
                   <Pressable
-                    onPress={() => handleRemoveAttachment(file.id)}
+                    onPress={() => handleRemoveAttachment(file.id || file.storageKey || file.url)}
                     style={({ pressed }) => [
                       styles.removeButton,
                       pressed && { opacity: 0.7 },

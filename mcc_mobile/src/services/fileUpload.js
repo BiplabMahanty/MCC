@@ -1,4 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
 export async function pickImage() {
@@ -25,10 +24,13 @@ export async function pickImage() {
   }
 }
 
-export async function pickDocument() {
+export async function pickDocument(type = 'application/pdf') {
   try {
+    // Load lazily so screens that do not use PDF picking can still open when
+    // an existing dev client has not yet been rebuilt with this native module.
+    const DocumentPicker = await import('expo-document-picker');
     const result = await DocumentPicker.getDocumentAsync({
-      type: ['application/pdf', 'image/*'],
+      type,
       copyToCacheDirectory: true,
     });
 

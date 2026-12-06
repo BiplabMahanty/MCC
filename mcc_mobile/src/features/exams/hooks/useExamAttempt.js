@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getAttempt,
   getAttemptReview,
+  getTeacherStudentAnswerReview,
   startAttempt,
   submitAttempt,
   syncAnswers,
@@ -30,6 +31,16 @@ export function useAttemptReview(examId) {
     queryKey: ['attemptReview', examId],
     queryFn: ({ signal }) => getAttemptReview(examId, signal),
     enabled: !!examId,
+    select: (d) => d.data,
+    staleTime: Infinity,
+  });
+}
+
+export function useTeacherStudentAnswerReview(examId, studentId) {
+  return useQuery({
+    queryKey: ['teacherStudentAnswerReview', examId, studentId],
+    queryFn: ({ signal }) => getTeacherStudentAnswerReview(examId, studentId, signal),
+    enabled: !!examId && !!studentId,
     select: (d) => d.data,
     staleTime: Infinity,
   });

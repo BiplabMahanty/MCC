@@ -22,7 +22,9 @@ import {
 export const AuthContext = createContext(null);
 
 const STARTUP_SCREEN_MINIMUM_MS = 2000;
-const STARTUP_SESSION_TIMEOUT_MS = 8000;
+const STARTUP_SESSION_TIMEOUT_MS = 45000;
+const STARTUP_ATTEMPT_TIMEOUT_MS = 10000;
+const STARTUP_RETRY_DELAYS_MS = [0, 3000, 6000, 12000, 18000];
 
 function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -99,36 +101,60 @@ export default function AuthProvider({ children }) {
       const minimumSplash = wait(STARTUP_SCREEN_MINIMUM_MS);
       let restored = false;
       let apiAvailable = false;
-      let apiError = null;
+      const startupDeadline = Date.now() + STARTUP_SESSION_TIMEOUT_MS;
 
-      const apiHealth = getHealth({
-        signal: startupAbortController.signal,
-      })
-        .then(() => {
+      for (
+        let attempt = 0;
+        attempt < STARTUP_RETRY_DELAYS_MS.length;
+        attempt += 1
+      ) {
+        if (!active || Date.now() >= startupDeadline) {
+          break;
+        }
+
+        const retryDelay = STARTUP_RETRY_DELAYS_MS[attempt];
+        if (retryDelay > 0) {
+          await wait(Math.min(retryDelay, startupDeadline - Date.now()));
+        }
+
+        if (!active || Date.now() >= startupDeadline) {
+          break;
+        }
+
+        const attemptController = new AbortController();
+        const remainingTime = startupDeadline - Date.now();
+        const attemptTimeout = setTimeout(
+          () => {
+            attemptController.abort();
+          },
+          Math.min(STARTUP_ATTEMPT_TIMEOUT_MS, remainingTime),
+        );
+
+        const [healthResult, sessionResult] = await Promise.allSettled([
+          getHealth({ signal: attemptController.signal }),
+          refreshSession({ signal: attemptController.signal }),
+        ]);
+
+        clearTimeout(attemptTimeout);
+
+        if (healthResult.status === 'fulfilled') {
           apiAvailable = true;
-          return true;
-        })
-        .catch((error) => {
-          apiError = error;
-          return false;
-        });
+        }
 
-      const sessionRestore = refreshSession({
-        signal: startupAbortController.signal,
-      }).then((result) => {
-        restored = result;
-        return result;
-      });
+        if (sessionResult.status === 'fulfilled') {
+          restored = sessionResult.value;
+        }
 
-      const sessionTimeout = wait(STARTUP_SESSION_TIMEOUT_MS).then(() => {
-        startupAbortController.abort();
-        return false;
-      });
+        const storedRefreshToken = await getRefreshToken();
+        const startupSucceeded =
+          restored || (apiAvailable && !storedRefreshToken);
 
-      await Promise.race([
-        Promise.all([apiHealth, sessionRestore]),
-        sessionTimeout,
-      ]);
+        if (startupSucceeded) {
+          break;
+        }
+      }
+
+      startupAbortController.abort();
       await minimumSplash;
 
       if (active) {
@@ -139,12 +165,11 @@ export default function AuthProvider({ children }) {
         const storedRefreshToken = await getRefreshToken();
         if (!apiAvailable) {
           setInitializationError(
-            apiError?.message ||
-              'Cannot connect to the API. Check your internet connection and try again.',
+            'The server is taking longer than expected to wake up. Check your connection and try again.',
           );
         } else if (!restored && storedRefreshToken) {
           setInitializationError(
-            'Your session could not be restored. Check your connection and try again.',
+            'Your session could not be restored yet. Please try again.',
           );
         } else {
           setInitializationError(null);

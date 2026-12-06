@@ -1,10 +1,13 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View, Pressable, ActivityIndicator, Alert } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import React from 'react';
 
 import ErrorState from '../../../components/common/ErrorState';
 import Loader from '../../../components/common/Loader';
 import colors from '../../../theme/colors';
 import StudentPageHeader from '../components/StudentPageHeader';
 import usePortalQuery from '../hooks/usePortalQuery';
+import { createProfileImageUpload, updateStudentProfileImage } from '../services/profileApi';
 
 function dateValue(value) {
   return value ? String(value).slice(0, 10) : '';
@@ -19,20 +22,78 @@ function InfoRow({ label, value }) {
   );
 }
 
-function AvatarCircle({ name }) {
+function AvatarCircle({ name, imageUrl, onPress, uploading }) {
   return (
-    <View style={styles.avatarWrap}>
+    <Pressable style={styles.avatarWrap} onPress={onPress} disabled={uploading}>
       <View style={styles.avatarCircle}>
-        <Text style={styles.avatarText}>{name?.charAt(0).toUpperCase() ?? '?'}</Text>
+        {imageUrl ? (
+          <Text style={styles.avatarText}>📷</Text>
+        ) : (
+          <Text style={styles.avatarText}>{name?.charAt(0).toUpperCase() ?? '?'}</Text>
+        )}
       </View>
+      {uploading && <ActivityIndicator size="small" color={colors.dashGreen} style={styles.uploadingIndicator} />}
       <Text style={styles.avatarName}>{name}</Text>
-    </View>
+      <Text style={styles.editHint}>Tap to change photo</Text>
+    </Pressable>
   );
 }
 
 export default function StudentProfileScreen({ navigation }) {
   const query = usePortalQuery('student', 'profile');
   const profile = query.data?.data;
+  const [uploading, setUploading] = React.useState(false);
+
+  async function pickAndUploadImage() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      const fileName = asset.fileName || `profile-${Date.now()}.jpg`;
+      const mimeType = asset.mimeType || 'image/jpeg';
+      const byteSize = asset.fileSize || 0;
+
+      setUploading(true);
+
+      const uploadData = await createProfileImageUpload(fileName, mimeType, byteSize);
+      const formData = new FormData();
+
+      Object.entries(uploadData.data.fields).forEach(([key, value]) => {
+        formData.append(key, value);
+      });
+
+      formData.append('file', {
+        uri: asset.uri,
+        type: mimeType,
+        name: fileName,
+      });
+
+      await fetch(uploadData.data.uploadUrl, {
+        method: 'POST',
+        body: formData,
+      });
+
+      await updateStudentProfileImage({
+        url: uploadData.data.url,
+        storageKey: uploadData.data.storageKey,
+        mimeType,
+      });
+
+      query.refetch();
+      Alert.alert('Success', 'Profile photo updated successfully');
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to upload photo');
+    } finally {
+      setUploading(false);
+    }
+  }
 
   return (
     <View style={styles.root}>
@@ -54,7 +115,7 @@ export default function StudentProfileScreen({ navigation }) {
 
         {profile ? (
           <>
-            <AvatarCircle name={profile.name} />
+            <AvatarCircle name={profile.name} imageUrl={profile.studentProfile?.profileImage?.url} onPress={pickAndUploadImage} uploading={uploading} />
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Personal Info</Text>
               <InfoRow label="Name" value={profile.name} />
@@ -92,6 +153,8 @@ const styles = StyleSheet.create({
   },
   avatarText: { color: '#fff', fontSize: 30, fontWeight: '900' },
   avatarName: { fontSize: 18, fontWeight: '800', color: colors.dashText },
+  editHint: { fontSize: 12, color: colors.dashSubText, fontStyle: 'italic' },
+  uploadingIndicator: { position: 'absolute', bottom: 0, right: 0 },
 
   card: {
     backgroundColor: colors.dashCard,

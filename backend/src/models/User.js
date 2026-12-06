@@ -59,6 +59,13 @@ const teacherProfileSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const adminProfileSchema = new mongoose.Schema(
+  {
+    profileImage: { type: profileImageSchema, default: undefined },
+  },
+  { _id: false },
+);
+
 const userSchema = new mongoose.Schema(
   {
     instituteId: {
@@ -113,6 +120,10 @@ const userSchema = new mongoose.Schema(
     },
     teacherProfile: {
       type: teacherProfileSchema,
+      default: undefined,
+    },
+    adminProfile: {
+      type: adminProfileSchema,
       default: undefined,
     },
     isActive: {

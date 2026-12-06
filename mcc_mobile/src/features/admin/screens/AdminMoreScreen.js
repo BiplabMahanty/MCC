@@ -1,9 +1,12 @@
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as ImagePicker from 'expo-image-picker';
+import React from 'react';
 
 import useAuth from '../../../hooks/useAuth';
 import colors from '../../../theme/colors';
+import { createProfileImageUpload, updateAdminProfileImage } from '../../portal/services/profileApi';
 
 const ITEMS = [
   { label: 'Courses', icon: '📚', route: 'AdminEntityList', params: { entityType: 'courses' } },
@@ -19,7 +22,8 @@ const ITEMS = [
 ];
 
 export default function AdminMoreScreen({ navigation }) {
-  const { logout, user } = useAuth();
+  const { logout, user, refetchUser } = useAuth();
+  const [uploading, setUploading] = React.useState(false);
 
   function confirmLogout() {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -28,21 +32,73 @@ export default function AdminMoreScreen({ navigation }) {
     ]);
   }
 
+  async function pickAndUploadImage() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      const fileName = asset.fileName || `profile-${Date.now()}.jpg`;
+      const mimeType = asset.mimeType || 'image/jpeg';
+      const byteSize = asset.fileSize || 0;
+
+      setUploading(true);
+
+      const uploadData = await createProfileImageUpload(fileName, mimeType, byteSize);
+      const formData = new FormData();
+
+      Object.entries(uploadData.data.fields).forEach(([key, value]) => {
+        formData.append(key, value);
+      });
+
+      formData.append('file', {
+        uri: asset.uri,
+        type: mimeType,
+        name: fileName,
+      });
+
+      await fetch(uploadData.data.uploadUrl, {
+        method: 'POST',
+        body: formData,
+      });
+
+      await updateAdminProfileImage({
+        url: uploadData.data.url,
+        storageKey: uploadData.data.storageKey,
+        mimeType,
+      });
+
+      refetchUser();
+      Alert.alert('Success', 'Profile photo updated successfully');
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to upload photo');
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.heading}>More</Text>
 
-        <View style={styles.profileCard}>
+        <Pressable style={styles.profileCard} onPress={pickAndUploadImage} disabled={uploading}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{user?.name?.charAt(0).toUpperCase()}</Text>
           </View>
+          {uploading && <ActivityIndicator size="small" color={colors.dashGreen} style={styles.uploadingIndicator} />}
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>{user?.name}</Text>
             <Text style={styles.profileRole}>Administrator</Text>
           </View>
-        </View>
+        </Pressable>
 
         <View style={styles.list}>
           {ITEMS.map((item) => (
@@ -99,6 +155,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 22, fontWeight: '900', color: colors.dashGreen },
+  uploadingIndicator: { position: 'absolute', top: 8, right: 8 },
   profileInfo: { flex: 1 },
   profileName: { fontSize: 16, fontWeight: '800', color: colors.dashText },
   profileRole: { fontSize: 13, color: colors.dashSubText, marginTop: 2 },

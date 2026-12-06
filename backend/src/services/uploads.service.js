@@ -29,11 +29,13 @@ function getCloudinary() {
   return cloudinary;
 }
 
-async function createImageUpload(instituteId, input, category) {
-  console.log('[UPLOAD] createImageUpload called', { instituteId, input, category });
+async function createFileUpload(instituteId, input, category, resourceType = 'image') {
   const client = getCloudinary();
   const folder = `institutes/${instituteId}/${category}`;
-  const publicId = randomUUID();
+  const extension = resourceType === 'raw'
+    ? `.${String(input.fileName || '').split('.').pop().toLowerCase() || 'pdf'}`
+    : '';
+  const publicId = `${randomUUID()}${extension}`;
   const storageKey = `${folder}/${publicId}`;
   const timestamp = Math.floor(Date.now() / 1000);
 
@@ -49,8 +51,8 @@ async function createImageUpload(instituteId, input, category) {
     env.cloudinaryApiSecret,
   );
 
-  const uploadUrl = `https://api.cloudinary.com/v1_1/${env.cloudinaryCloudName}/image/upload`;
-  const publicUrl = `https://res.cloudinary.com/${env.cloudinaryCloudName}/image/upload/${storageKey}`;
+  const uploadUrl = `https://api.cloudinary.com/v1_1/${env.cloudinaryCloudName}/${resourceType}/upload`;
+  const publicUrl = `https://res.cloudinary.com/${env.cloudinaryCloudName}/${resourceType}/upload/${storageKey}`;
 
   const result = {
     uploadUrl,
@@ -70,16 +72,11 @@ async function createImageUpload(instituteId, input, category) {
     },
   };
 
-  console.log('[UPLOAD] signed params generated', {
-    uploadUrl,
-    storageKey,
-    timestamp,
-    signature,
-    folder,
-    public_id: publicId,
-  });
-
   return result;
+}
+
+async function createImageUpload(instituteId, input, category) {
+  return createFileUpload(instituteId, input, category, 'image');
 }
 
 function createQuestionImageUpload(instituteId, input) {
@@ -88,6 +85,11 @@ function createQuestionImageUpload(instituteId, input) {
 
 function createProfileImageUpload(instituteId, input) {
   return createImageUpload(instituteId, input, 'profiles');
+}
+
+function createAssignmentFileUpload(instituteId, input) {
+  const resourceType = input.mimeType === 'application/pdf' ? 'raw' : 'image';
+  return createFileUpload(instituteId, input, 'assignments', resourceType);
 }
 
 async function verifyQuestionImage(image) {
@@ -127,6 +129,7 @@ async function verifyQuestionImage(image) {
 module.exports = {
   createQuestionImageUpload,
   createProfileImageUpload,
+  createAssignmentFileUpload,
   storageConfigured,
   verifyQuestionImage,
 };

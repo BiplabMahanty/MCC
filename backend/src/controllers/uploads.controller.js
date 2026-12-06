@@ -16,7 +16,16 @@ async function createProfileImageUpload(req, res) {
   res.status(201).json({ data });
 }
 
+async function createAssignmentFileUpload(req, res) {
+  const data = await uploadsService.createAssignmentFileUpload(
+    req.user.instituteId,
+    req.body,
+  );
+  res.status(201).json({ data });
+}
+
 module.exports = {
   createQuestionImageUpload,
   createProfileImageUpload,
+  createAssignmentFileUpload,
 };

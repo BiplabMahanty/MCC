@@ -10,6 +10,11 @@ const pageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+const studentReviewParamsSchema = z.object({
+  id: z.string().min(1),
+  studentId: z.string().min(1),
+});
+
 const getMonitor = [
   validate(idParamsSchema, 'params'),
   asyncHandler(async (req, res) => {
@@ -47,4 +52,17 @@ const listResults = [
   }),
 ];
 
-module.exports = { getAnalytics, getMonitor, listResults };
+const getStudentAnswerReview = [
+  validate(studentReviewParamsSchema, 'params'),
+  asyncHandler(async (req, res) => {
+    const data = await resultService.getTeacherStudentAnswerReview(
+      req.user._id,
+      req.user.instituteId,
+      req.params.id,
+      req.params.studentId,
+    );
+    res.json({ data });
+  }),
+];
+
+module.exports = { getAnalytics, getMonitor, listResults, getStudentAnswerReview };

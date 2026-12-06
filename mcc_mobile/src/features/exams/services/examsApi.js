@@ -143,6 +143,13 @@ export function listTeacherExamResults(examId, params, signal) {
   });
 }
 
+export function getTeacherStudentAnswerReview(examId, studentId, signal) {
+  return apiRequest(`/teacher/exams/${examId}/results/${studentId}/review`, {
+    auth: true,
+    signal,
+  });
+}
+
 // Question Sets
 export function listQuestionSets(params) {
   return apiRequest(`/admin/question-sets${qs(params)}`, { auth: true });

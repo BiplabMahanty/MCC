@@ -24,6 +24,7 @@ const uploadsRoutes = require('./uploads.routes');
 const attendanceRoutes = require('../attendance.routes');
 const feesRoutes = require('./fees.routes');
 const schedulesRoutes = require('./schedules.routes');
+const profileRoutes = require('./profile.routes');
 
 const router = express.Router();
 
@@ -35,6 +36,7 @@ router.get(
   validate(analyticsQuerySchema, 'query'),
   asyncHandler(analyticsController.getAnalytics),
 );
+router.use('/profile', profileRoutes);
 router.use('/students', studentsRoutes);
 router.use('/teachers', teachersRoutes);
 router.use('/courses', coursesRoutes);

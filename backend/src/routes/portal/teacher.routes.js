@@ -15,6 +15,7 @@ const router = express.Router();
 router.use(authenticate, authorize(ROLES.TEACHER));
 router.get('/dashboard', asyncHandler(teacherController.getDashboard));
 router.get('/profile', asyncHandler(teacherController.getProfile));
+router.patch('/profile/image', asyncHandler(teacherController.updateProfileImage));
 router.get('/batches', asyncHandler(teacherController.getBatches));
 router.get('/subjects', asyncHandler(teacherController.getSubjects));
 router.get('/chapters', asyncHandler(teacherController.getChapters));

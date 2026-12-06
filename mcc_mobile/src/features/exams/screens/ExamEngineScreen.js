@@ -226,7 +226,7 @@ export default function ExamEngineScreen({ navigation, route }) {
             onPress={() => setPaletteVisible(true)}
             style={styles.paletteBtn}
           >
-            <Text style={styles.paletteBtnText}>Palette</Text>
+            <Text style={styles.paletteBtnText}>All question</Text>
           </Pressable>
         </View>
 

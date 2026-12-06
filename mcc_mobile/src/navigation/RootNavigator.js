@@ -326,6 +326,10 @@ export default function RootNavigator() {
           component={TeacherExamAnalyticsScreen}
         />
         <Stack.Screen
+          name="TeacherAnswerReview"
+          component={ExamReviewScreen}
+        />
+        <Stack.Screen
           name="TeacherSchedule"
           component={ScheduleScreen}
           initialParams={{ role: 'teacher' }}

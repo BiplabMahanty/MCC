@@ -33,6 +33,33 @@ async function getProfile(userId, instituteId) {
   return publicPerson(await getStudent(userId, instituteId), 'studentProfile');
 }
 
+async function updateProfileImage(userId, instituteId, imageData) {
+  const student = await User.findOne({
+    _id: userId,
+    instituteId,
+    role: ROLES.STUDENT,
+    isActive: true,
+    isDeleted: false,
+  });
+
+  if (!student) {
+    throw new AppError('Student profile not found.', 404, 'NOT_FOUND');
+  }
+
+  if (!student.studentProfile) {
+    student.studentProfile = {};
+  }
+
+  student.studentProfile.profileImage = {
+    url: imageData.url,
+    storageKey: imageData.storageKey,
+    mimeType: imageData.mimeType,
+  };
+
+  await student.save();
+  return publicPerson(student.toObject(), 'studentProfile');
+}
+
 async function findBatch(userId, instituteId) {
   const student = await getStudent(userId, instituteId);
   const batchId = student.studentProfile?.batchId?._id;
@@ -163,4 +190,5 @@ module.exports = {
   getSchedule,
   getSubjects,
   getTeachers,
+  updateProfileImage,
 };
