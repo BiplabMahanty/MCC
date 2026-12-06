@@ -69,6 +69,18 @@ export function deleteEntity(entityType, id) {
   });
 }
 
+export function getTeacherPermissions(id, signal) {
+  return apiRequest(`/admin/teachers/${id}/permissions`, { auth: true, signal });
+}
+
+export function updateTeacherPermissions(id, permissions) {
+  return apiRequest(`/admin/teachers/${id}/permissions`, {
+    method: 'PATCH',
+    body: { permissions },
+    auth: true,
+  });
+}
+
 export async function uploadProfileImage(asset) {
   const sourceResponse = await fetch(asset.uri);
   if (!sourceResponse.ok) {

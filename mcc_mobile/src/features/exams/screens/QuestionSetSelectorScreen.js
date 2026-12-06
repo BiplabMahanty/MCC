@@ -20,6 +20,7 @@ import Screen from '../../../components/common/Screen';
 import colors from '../../../theme/colors';
 import AdminHeader from '../../admin/components/AdminHeader';
 import { useAdminOptions } from '../../admin/hooks/useAdminEntities';
+import usePortalQuery from '../../portal/hooks/usePortalQuery';
 import { useQuestions } from '../../questions/hooks/useQuestions';
 import { useExamDraft } from '../context/ExamDraftContext';
 import { useQuestionSets } from '../hooks/useQuestionSets';
@@ -29,6 +30,7 @@ import {
 } from '../hooks/useQuestionSetsList';
 
 export default function QuestionSetSelectorScreen({ navigation, route }) {
+  const role = route.params?.role ?? 'admin';
   const { subjectId } = route.params ?? {};
   const forExam = route.params?.forExam === true;
   const { draft, setField } = useExamDraft();
@@ -40,7 +42,7 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
   const [chapterId, setChapterId] = useState('');
   const [search, setSearch] = useState('');
 
-  const setsQuery = useQuestionSets({ subjectId: forExam ? undefined : (subjectId || undefined) });
+  const setsQuery = useQuestionSets({ subjectId: forExam ? undefined : (subjectId || undefined) }, role);
   const sets = useMemo(
     () => setsQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [setsQuery.data],
@@ -52,10 +54,11 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
   const activeSubjectId = forExam
     ? activeSet?.subjectId?._id || activeSet?.subjectId
     : subjectId;
-  const setQuery = useQuestionSet(selectedSetId);
-  const updateSet = useUpdateQuestionSet();
-  const chaptersQuery = useAdminOptions('chapters', !!activeSubjectId, { subjectId: activeSubjectId });
-  const questionsQuery = useQuestions('admin', {
+  const setQuery = useQuestionSet(selectedSetId, role);
+  const updateSet = useUpdateQuestionSet(role);
+  const chaptersQuery = useAdminOptions('chapters', role !== 'teacher' && !!activeSubjectId, { subjectId: activeSubjectId });
+  const teacherChaptersQuery = usePortalQuery('teacher', 'chapters', role === 'teacher');
+  const questionsQuery = useQuestions(role, {
     isActive: true,
     subjectId: activeSubjectId || undefined,
     chapterId: chapterId || undefined,
@@ -268,6 +271,7 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
                     initialSubjectId: activeSubjectId,
                     initialChapterId: chapterId,
                     returnTo: 'QuestionSetSelector',
+                    role,
                   })
                 }
                 style={styles.addButton}
@@ -290,7 +294,7 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
                   All chapters
                 </Text>
               </Pressable>
-              {(chaptersQuery.data?.data || []).map((chapter) => (
+              {(role === 'teacher' ? (teacherChaptersQuery.data?.data || []) : (chaptersQuery.data?.data || [])).filter((chapter) => !activeSubjectId || chapter.subjectId?._id === activeSubjectId || chapter.subjectId === activeSubjectId).map((chapter) => (
                 <Pressable
                   key={chapter._id}
                   onPress={() => setChapterId(chapter._id)}
@@ -367,7 +371,7 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
                     </View>
                     <Pressable
                       onPress={() =>
-                        navigation.navigate('QuestionForm', { id: item._id })
+                        navigation.navigate('QuestionForm', { id: item._id, role })
                       }
                       style={styles.editButton}
                     >

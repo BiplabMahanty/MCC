@@ -23,6 +23,8 @@ router.get('/students', asyncHandler(teacherController.getStudents));
 router.get('/schedule', asyncHandler(teacherController.getSchedule));
 router.use('/assignments', teacherAssignmentsRoutes);
 router.use('/questions', teacherQuestionsRoutes);
+router.use('/question-sets', require('./teacherQuestionSets.routes'));
+router.use('/uploads', require('./teacherUploads.routes'));
 router.use('/exams', require('./teacherExams.routes'));
 router.use('/exams/:id', teacherAnalyticsRoutes);
 router.use('/attendance', attendanceRoutes);

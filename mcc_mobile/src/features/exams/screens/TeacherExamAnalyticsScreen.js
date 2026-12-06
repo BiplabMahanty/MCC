@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   ScrollView,
@@ -16,8 +17,11 @@ import colors from '../../../theme/colors';
 import {
   useExamAnalytics,
   useExamMonitor,
+  usePublishResults,
+  useUnpublishResults,
   useTeacherExamResults,
 } from '../hooks/useExams';
+import useAuth from '../../../hooks/useAuth';
 
 const TABS = ['Monitor', 'Results', 'Analytics'];
 
@@ -84,6 +88,7 @@ function MonitorTab({ examId }) {
 // ── Results tab ───────────────────────────────────────────────────────────────
 
 function ResultsTab({ examId, navigation, examName }) {
+  const { can } = useAuth();
   const {
     data,
     isPending,
@@ -93,6 +98,8 @@ function ResultsTab({ examId, navigation, examName }) {
     fetchNextPage,
     hasNextPage,
   } = useTeacherExamResults(examId, {});
+  const publishResults = usePublishResults('teacher');
+  const unpublishResults = useUnpublishResults('teacher');
 
   if (isPending)
     return <ActivityIndicator style={styles.center} color={colors.primary} />;
@@ -106,6 +113,17 @@ function ResultsTab({ examId, navigation, examName }) {
     );
 
   const results = data.pages.flatMap((p) => p.data);
+  const published = data.pages.some((page) => page.meta?.resultsPublished);
+
+  async function togglePublished() {
+    try {
+      if (published) await unpublishResults.mutateAsync(examId);
+      else await publishResults.mutateAsync(examId);
+      refetch();
+    } catch (publishError) {
+      Alert.alert('Result update failed', publishError.message);
+    }
+  }
 
   const handleCardPress = (result) => {
     navigation.navigate('TeacherAnswerReview', {
@@ -121,6 +139,11 @@ function ResultsTab({ examId, navigation, examName }) {
       data={results}
       keyExtractor={(r) => r._id}
       contentContainerStyle={styles.tabContent}
+      ListHeaderComponent={can('result.publish') || can('result.unpublish') ? (
+        <Pressable onPress={togglePublished} style={styles.publishResultsButton} disabled={publishResults.isPending || unpublishResults.isPending}>
+          <Text style={styles.publishResultsText}>{published ? 'Unpublish results' : 'Publish results'}</Text>
+        </Pressable>
+      ) : null}
       ListEmptyComponent={<Text style={styles.emptyText}>No results yet.</Text>}
       onEndReached={() => hasNextPage && fetchNextPage()}
       onEndReachedThreshold={0.3}
@@ -366,6 +389,8 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
   },
+  publishResultsButton: { backgroundColor: colors.primary, borderRadius: 10, marginBottom: 12, padding: 12 },
+  publishResultsText: { color: colors.white, fontWeight: '800', textAlign: 'center' },
   resultLeft: { flex: 1 },
   resultName: { color: colors.black, fontSize: 14, fontWeight: '800' },
   resultSub: { color: colors.mutedText, fontSize: 12 },

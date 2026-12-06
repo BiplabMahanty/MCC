@@ -53,13 +53,16 @@ function safeQuestionSet(set) {
 }
 
 async function list(instituteId, query) {
-  const { page, limit, subjectId, chapterId, search } = query;
+  const { page, limit, subjectId, chapterId, search, _teacherSubjectIds } = query;
   const { skip } = paginationWindow(page, limit);
 
+  const allowedSubjectIds = _teacherSubjectIds
+    ? _teacherSubjectIds.filter((id) => !subjectId || String(id) === String(subjectId))
+    : null;
   const filter = {
     instituteId,
     isDeleted: false,
-    ...(subjectId && { subjectId }),
+    ...(allowedSubjectIds ? { subjectId: { $in: allowedSubjectIds } } : subjectId && { subjectId }),
     ...(search && { name: { $regex: search, $options: 'i' } }),
   };
 
@@ -155,4 +158,55 @@ async function remove(instituteId, userId, id) {
   await set.save();
 }
 
-module.exports = { create, getById, list, remove, update };
+async function teacherSubjectIds(instituteId, teacherId) {
+  return Subject.find({ instituteId, teacherIds: teacherId, isActive: true, isDeleted: false }).distinct('_id');
+}
+
+async function assertTeacherSetAccess(instituteId, teacherId, set) {
+  const subjectIds = await teacherSubjectIds(instituteId, teacherId);
+  if (!subjectIds.some((id) => String(id) === String(set.subjectId))) {
+    throw new AppError('You are not assigned to this subject.', 403, 'RESOURCE_ACCESS_DENIED');
+  }
+  const count = await Question.countDocuments({
+    _id: { $in: set.questionIds || [] },
+    instituteId,
+    subjectId: { $in: subjectIds },
+    isDeleted: false,
+  });
+  if (count !== (set.questionIds || []).length) {
+    throw new AppError('One or more questions are outside your assigned subjects.', 403, 'RESOURCE_ACCESS_DENIED');
+  }
+}
+
+async function listForTeacher(instituteId, teacherId, query) {
+  const subjectIds = await teacherSubjectIds(instituteId, teacherId);
+  return list(instituteId, { ...query, _teacherSubjectIds: subjectIds });
+}
+
+async function getForTeacher(instituteId, teacherId, id) {
+  const set = await getById(instituteId, id);
+  await assertTeacherSetAccess(instituteId, teacherId, set);
+  return set;
+}
+
+async function createForTeacher(instituteId, teacherId, input) {
+  await assertTeacherSetAccess(instituteId, teacherId, input);
+  return create(instituteId, teacherId, input);
+}
+
+async function updateForTeacher(instituteId, teacherId, id, input) {
+  const set = await QuestionSet.findOne({ _id: id, instituteId, isDeleted: false }).lean();
+  if (!set) throw new AppError('Question set not found.', 404, 'NOT_FOUND');
+  if (String(set.createdBy) !== String(teacherId)) throw new AppError('You can only update your own question sets.', 403, 'RESOURCE_ACCESS_DENIED');
+  await assertTeacherSetAccess(instituteId, teacherId, { ...set, ...input, subjectId: input.subjectId || set.subjectId, questionIds: input.questionIds || set.questionIds });
+  return update(instituteId, teacherId, id, input);
+}
+
+async function removeForTeacher(instituteId, teacherId, id) {
+  const set = await QuestionSet.findOne({ _id: id, instituteId, isDeleted: false }).select('createdBy');
+  if (!set) throw new AppError('Question set not found.', 404, 'NOT_FOUND');
+  if (String(set.createdBy) !== String(teacherId)) throw new AppError('You can only delete your own question sets.', 403, 'RESOURCE_ACCESS_DENIED');
+  return remove(instituteId, teacherId, id);
+}
+
+module.exports = { create, createForTeacher, getById, getForTeacher, list, listForTeacher, remove, removeForTeacher, update, updateForTeacher };

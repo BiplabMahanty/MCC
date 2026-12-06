@@ -18,31 +18,31 @@ export function getExam(role, id, signal) {
 }
 
 // Admin only
-export function createExam(body) {
-  return apiRequest('/admin/exams', { method: 'POST', body, auth: true });
+export function createExam(body, role = 'admin') {
+  return apiRequest(`/${role}/exams`, { method: 'POST', body, auth: true });
 }
 
-export function updateExam(id, body) {
-  return apiRequest(`/admin/exams/${id}`, {
+export function updateExam(id, body, role = 'admin') {
+  return apiRequest(`/${role}/exams/${id}`, {
     method: 'PATCH',
     body,
     auth: true,
   });
 }
 
-export function deleteExam(id) {
-  return apiRequest(`/admin/exams/${id}`, { method: 'DELETE', auth: true });
+export function deleteExam(id, role = 'admin') {
+  return apiRequest(`/${role}/exams/${id}`, { method: 'DELETE', auth: true });
 }
 
-export function publishExam(id) {
-  return apiRequest(`/admin/exams/${id}/publish`, {
+export function publishExam(id, role = 'admin') {
+  return apiRequest(`/${role}/exams/${id}/publish`, {
     method: 'POST',
     auth: true,
   });
 }
 
-export function unpublishExam(id) {
-  return apiRequest(`/admin/exams/${id}/unpublish`, {
+export function unpublishExam(id, role = 'admin') {
+  return apiRequest(`/${role}/exams/${id}/unpublish`, {
     method: 'POST',
     auth: true,
   });
@@ -110,15 +110,15 @@ export function listExamResults(examId, params, signal) {
   });
 }
 
-export function publishResults(examId) {
-  return apiRequest(`/admin/exams/${examId}/results/publish`, {
+export function publishResults(examId, role = 'admin') {
+  return apiRequest(role === 'admin' ? `/admin/exams/${examId}/results/publish` : `/teacher/exams/${examId}/results/publish`, {
     method: 'POST',
     auth: true,
   });
 }
 
-export function unpublishResults(examId) {
-  return apiRequest(`/admin/exams/${examId}/results/unpublish`, {
+export function unpublishResults(examId, role = 'admin') {
+  return apiRequest(role === 'admin' ? `/admin/exams/${examId}/results/unpublish` : `/teacher/exams/${examId}/results/unpublish`, {
     method: 'POST',
     auth: true,
   });
@@ -151,6 +151,6 @@ export function getTeacherStudentAnswerReview(examId, studentId, signal) {
 }
 
 // Question Sets
-export function listQuestionSets(params) {
-  return apiRequest(`/admin/question-sets${qs(params)}`, { auth: true });
+export function listQuestionSets(params, role = 'admin') {
+  return apiRequest(`/${role}/question-sets${qs(params)}`, { auth: true });
 }

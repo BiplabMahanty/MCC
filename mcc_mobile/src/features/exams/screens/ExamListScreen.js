@@ -133,6 +133,8 @@ function AdminExamItem({
   busyAction,
   publishPending,
   unpublishPending,
+  canPublish,
+  canUnpublish,
 }) {
   const start = item.startTime
     ? new Date(item.startTime).toLocaleString()
@@ -155,12 +157,12 @@ function AdminExamItem({
       <Text style={styles.cardMeta}>
         {item.durationMinutes} min · {item.totalMarks} marks
       </Text>
-      {role === 'admin' && (
+      {(role === 'admin' || canPublish || canUnpublish) && (
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" onPress={onReplica}>
             <Text style={styles.actionReplica}>Replica</Text>
           </Pressable>
-          {item.status === 'draft' && (
+          {item.status === 'draft' && canPublish && (
             <Pressable
               accessibilityRole="button"
               disabled={publishPending}
@@ -171,7 +173,7 @@ function AdminExamItem({
               </Text>
             </Pressable>
           )}
-          {item.status === 'published' && (
+          {item.status === 'published' && canUnpublish && (
             <Pressable
               accessibilityRole="button"
               disabled={unpublishPending}
@@ -225,7 +227,7 @@ function AdminExamItem({
 }
 
 export default function ExamListScreen({ navigation, route }) {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const role =
     route.params?.role ??
     (route.name === 'StudentExamList'
@@ -236,6 +238,8 @@ export default function ExamListScreen({ navigation, route }) {
           ? 'admin'
           : undefined);
   const admin = role === 'admin';
+  const canPublish = admin || can('exam.publish');
+  const canUnpublish = admin || can('exam.unpublish');
   const isStudent = role === 'student';
   const [status, setStatus] = useState(undefined);
   const [replicatingExam, setReplicatingExam] = useState(null);
@@ -245,9 +249,9 @@ export default function ExamListScreen({ navigation, route }) {
   // Fetch exams in predictable pages. The next page is appended when the list
   // reaches the end, so the user sees 1-25, then 26-50, and so on.
   const query = useExams(role, { status, limit: 25 });
-  const publishMutation = usePublishExam();
-  const unpublishMutation = useUnpublishExam();
-  const deleteMutation = useDeleteExam();
+  const publishMutation = usePublishExam(role);
+  const unpublishMutation = useUnpublishExam(role);
+  const deleteMutation = useDeleteExam(role);
   const duplicateMutation = useDuplicateExam();
 
   const items = useMemo(
@@ -423,15 +427,15 @@ export default function ExamListScreen({ navigation, route }) {
       <StatusBar style="dark" />
       <View style={styles.container}>
         <AdminHeader
-          actionLabel={admin ? 'Create exam' : undefined}
+          actionLabel={admin || can('exam.create') ? 'Create exam' : undefined}
           onAction={
-            admin ? () => navigation.navigate('ExamForm', { role }) : undefined
+            admin || can('exam.create') ? () => navigation.navigate('ExamForm', { role }) : undefined
           }
           onBack={navigation.goBack}
           subtitle={
             admin
               ? 'Create, publish and manage exams.'
-              : 'View your assigned exams.'
+              : 'View and manage your assigned exams.'
           }
           title="Exams"
         />
@@ -497,6 +501,8 @@ export default function ExamListScreen({ navigation, route }) {
               }
               publishPending={publishingExamId === item._id}
               unpublishPending={unpublishingExamId === item._id}
+              canPublish={canPublish}
+              canUnpublish={canUnpublish}
             />
           )}
         />

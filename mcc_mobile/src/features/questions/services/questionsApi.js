@@ -26,27 +26,27 @@ export function getQuestion(role, id, signal) {
   return apiRequest(`${root(role)}/${id}`, { auth: true, signal });
 }
 
-export function createQuestion(input) {
-  return apiRequest('/admin/questions', {
+export function createQuestion(input, role = 'admin') {
+  return apiRequest(`/${role}/questions`, {
     method: 'POST',
     body: input,
     auth: true,
   });
 }
 
-export function updateQuestion(id, input) {
-  return apiRequest(`/admin/questions/${id}`, {
+export function updateQuestion(id, input, role = 'admin') {
+  return apiRequest(`/${role}/questions/${id}`, {
     method: 'PATCH',
     body: input,
     auth: true,
   });
 }
 
-export function deleteQuestion(id) {
-  return apiRequest(`/admin/questions/${id}`, { method: 'DELETE', auth: true });
+export function deleteQuestion(id, role = 'admin') {
+  return apiRequest(`/${role}/questions/${id}`, { method: 'DELETE', auth: true });
 }
 
-export async function uploadQuestionImage(asset) {
+export async function uploadQuestionImage(asset, role = 'admin') {
   const sourceResponse = await fetch(asset.uri);
   if (!sourceResponse.ok) {
     throw new ApiError('Could not read the selected image.', {
@@ -70,7 +70,7 @@ export async function uploadQuestionImage(asset) {
   }
   const fileName = asset.fileName || `question-image.${mimeType.split('/')[1]}`;
   const size = asset.fileSize || blob.size;
-  const signed = await apiRequest('/admin/uploads/question-image', {
+  const signed = await apiRequest(`/${role}/uploads/question-image`, {
     method: 'POST',
     body: { fileName, mimeType, size },
     auth: true,

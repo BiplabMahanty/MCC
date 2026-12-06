@@ -20,6 +20,7 @@ export default function BlockCollectionEditor({
   blocks,
   onChange,
   allowTable = true,
+  role = 'admin',
 }) {
   const blockTypes = allowTable
     ? ['text', 'formula', 'image', 'table']
@@ -43,6 +44,7 @@ export default function BlockCollectionEditor({
           onRemove={() =>
             onChange(blocks.filter((_, currentIndex) => currentIndex !== index))
           }
+          role={role}
         />
       ))}
       <View style={styles.actions}>

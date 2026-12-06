@@ -17,3 +17,9 @@ export const getTeacherPassword = (id) =>
 
 export const deleteTeacher = (id) =>
   client.delete(`/admin/teachers/${id}`);
+
+export const getTeacherPermissions = (id) =>
+  client.get(`/admin/teachers/${id}/permissions`).then((r) => r.data.data);
+
+export const updateTeacherPermissions = (id, permissions) =>
+  client.patch(`/admin/teachers/${id}/permissions`, { permissions }).then((r) => r.data.data);

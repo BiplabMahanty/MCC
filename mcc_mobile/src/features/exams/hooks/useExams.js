@@ -46,34 +46,34 @@ export function useExam(role, id) {
   });
 }
 
-export function useCreateExam() {
+export function useCreateExam(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: createExam,
+    mutationFn: (body) => createExam(body, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['exams'] }),
   });
 }
 
-export function useUpdateExam() {
+export function useUpdateExam(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }) => updateExam(id, body),
+    mutationFn: ({ id, body }) => updateExam(id, body, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['exams'] }),
   });
 }
 
-export function useDeleteExam() {
+export function useDeleteExam(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: deleteExam,
+    mutationFn: (id) => deleteExam(id, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['exams'] }),
   });
 }
 
-export function usePublishExam() {
+export function usePublishExam(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: publishExam,
+    mutationFn: (id) => publishExam(id, role),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: ['exams'] }),
@@ -82,10 +82,10 @@ export function usePublishExam() {
   });
 }
 
-export function useUnpublishExam() {
+export function useUnpublishExam(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: unpublishExam,
+    mutationFn: (id) => unpublishExam(id, role),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: ['exams'] }),
@@ -148,18 +148,18 @@ export function useExamResults(examId, params) {
   });
 }
 
-export function usePublishResults() {
+export function usePublishResults(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: publishResults,
+    mutationFn: (id) => publishResults(id, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['examResults'] }),
   });
 }
 
-export function useUnpublishResults() {
+export function useUnpublishResults(role = 'admin') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: unpublishResults,
+    mutationFn: (id) => unpublishResults(id, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['examResults'] }),
   });
 }

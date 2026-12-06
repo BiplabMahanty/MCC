@@ -52,8 +52,9 @@ export default function ExamFormScreen({ navigation, route }) {
   const batches = useAdminOptions('batches');
   const subjects = useAdminOptions('subjects');
 
-  const createMutation = useCreateExam();
-  const updateMutation = useUpdateExam();
+  const role = route.params?.role ?? 'admin';
+  const createMutation = useCreateExam(role);
+  const updateMutation = useUpdateExam(role);
   const saving = createMutation.isPending || updateMutation.isPending;
   function validate() {
     const e = {};
@@ -272,6 +273,7 @@ export default function ExamFormScreen({ navigation, route }) {
               navigation.navigate('QuestionForm', {
                 initialSubjectId: draft.subjectId,
                 returnTo: 'QuestionSetSelector',
+                role,
               })
             }
           />
@@ -281,6 +283,7 @@ export default function ExamFormScreen({ navigation, route }) {
               navigation.navigate('QuestionSetSelector', {
                 subjectId: draft.subjectId,
                 forExam: true,
+                role,
               })
             }
           />

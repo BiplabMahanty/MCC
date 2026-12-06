@@ -26,13 +26,13 @@ import {
   useUpdateQuestionSet,
 } from '../hooks/useQuestionSetsList';
 
-function useSubjects() {
+function useSubjects(role = 'admin') {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    apiRequest('/admin/subjects?isActive=true&limit=100', {
+    apiRequest(`/${role}/subjects?isActive=true&limit=100`, {
       auth: true,
     })
       .then((res) => {
@@ -43,12 +43,12 @@ function useSubjects() {
         setSubjects([]);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [role]);
 
   return { subjects, loading };
 }
 
-function useQuestions(subjectId, chapterId) {
+function useQuestions(subjectId, chapterId, role = 'admin') {
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -59,7 +59,7 @@ function useQuestions(subjectId, chapterId) {
     }
 
     setLoading(true);
-    apiRequest(`/admin/questions?subjectId=${subjectId}&${chapterId ? `chapterId=${chapterId}&` : ''}isActive=true&limit=100`, {
+    apiRequest(`/${role}/questions?subjectId=${subjectId}&${chapterId ? `chapterId=${chapterId}&` : ''}isActive=true&limit=100`, {
       auth: true,
     })
       .then((res) => {
@@ -70,7 +70,7 @@ function useQuestions(subjectId, chapterId) {
         setQuestions([]);
       })
       .finally(() => setLoading(false));
-  }, [subjectId, chapterId]);
+  }, [subjectId, chapterId, role]);
 
   return { questions, loading };
 }
@@ -161,14 +161,15 @@ function QuestionPreviewModal({ visible, question, onClose }) {
 }
 
 export default function QuestionSetFormScreen({ navigation, route }) {
+  const role = route.params?.role ?? 'admin';
   const { id } = route.params ?? {};
   const isEdit = !!id;
 
-  const { data: existing, isLoading: loadingExisting } = useQuestionSet(isEdit ? id : null);
-  const { subjects, loading: loadingSubjects } = useSubjects();
+  const { data: existing, isLoading: loadingExisting } = useQuestionSet(isEdit ? id : null, role);
+  const { subjects, loading: loadingSubjects } = useSubjects(role);
   const [selectedSubjectId, setSelectedSubjectId] = useState('');
   const [selectedChapterId, setSelectedChapterId] = useState('');
-  const { questions, loading: loadingQuestions } = useQuestions(selectedSubjectId, selectedChapterId);
+  const { questions, loading: loadingQuestions } = useQuestions(selectedSubjectId, selectedChapterId, role);
   const [chapters, setChapters] = useState([]);
 
   const [name, setName] = useState('');
@@ -181,8 +182,8 @@ export default function QuestionSetFormScreen({ navigation, route }) {
   const [previewQuestion, setPreviewQuestion] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
-  const create = useCreateQuestionSet();
-  const update = useUpdateQuestionSet();
+  const create = useCreateQuestionSet(role);
+  const update = useUpdateQuestionSet(role);
 
   useEffect(() => {
     if (!existing) return;
@@ -198,10 +199,10 @@ export default function QuestionSetFormScreen({ navigation, route }) {
 
   useEffect(() => {
     if (!selectedSubjectId) { setChapters([]); setSelectedChapterId(''); return; }
-    apiRequest(`/admin/chapters?subjectId=${selectedSubjectId}&isActive=true&limit=100`, { auth: true })
+    apiRequest(`/${role}/chapters?subjectId=${selectedSubjectId}&isActive=true&limit=100`, { auth: true })
       .then((res) => setChapters(res.data || []))
       .catch(() => setChapters([]));
-  }, [selectedSubjectId]);
+  }, [selectedSubjectId, role]);
 
   const handleSubmit = async () => {
     if (!name.trim()) return Alert.alert('Error', 'Name is required.');

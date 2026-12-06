@@ -11,6 +11,7 @@ export default function OptionEditor({
   onChange,
   onCorrect,
   onRemove,
+  role = 'admin',
 }) {
   return (
     <View style={[styles.card, correct && styles.cardCorrect]}>
@@ -35,6 +36,7 @@ export default function OptionEditor({
         allowTable={false}
         blocks={option.content}
         onChange={(content) => onChange({ content })}
+        role={role}
       />
     </View>
   );

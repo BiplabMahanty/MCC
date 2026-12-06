@@ -9,30 +9,30 @@ function qs(params) {
   return s ? `?${s}` : '';
 }
 
-export function listQuestionSets(params, signal) {
-  return apiRequest(`/admin/question-sets${qs(params)}`, { auth: true, signal });
+export function listQuestionSets(params, signal, role = 'admin') {
+  return apiRequest(`/${role}/question-sets${qs(params)}`, { auth: true, signal });
 }
 
-export function getQuestionSet(id, signal) {
-  return apiRequest(`/admin/question-sets/${id}`, { auth: true, signal });
+export function getQuestionSet(id, signal, role = 'admin') {
+  return apiRequest(`/${role}/question-sets/${id}`, { auth: true, signal });
 }
 
-export function createQuestionSet(body) {
-  return apiRequest('/admin/question-sets', {
+export function createQuestionSet(body, role = 'admin') {
+  return apiRequest(`/${role}/question-sets`, {
     method: 'POST',
     body,
     auth: true,
   });
 }
 
-export function updateQuestionSet(id, body) {
-  return apiRequest(`/admin/question-sets/${id}`, {
+export function updateQuestionSet(id, body, role = 'admin') {
+  return apiRequest(`/${role}/question-sets/${id}`, {
     method: 'PATCH',
     body,
     auth: true,
   });
 }
 
-export function deleteQuestionSet(id) {
-  return apiRequest(`/admin/question-sets/${id}`, { method: 'DELETE', auth: true });
+export function deleteQuestionSet(id, role = 'admin') {
+  return apiRequest(`/${role}/question-sets/${id}`, { method: 'DELETE', auth: true });
 }

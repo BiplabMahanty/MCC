@@ -3,6 +3,7 @@ import {
   BarChart2,
   Users,
   GraduationCap,
+  ShieldCheck,
   BookOpen,
   Layers,
   BookMarked,
@@ -28,6 +29,7 @@ export const NAV = [
     items: [
       { label: 'Students', path: '/students', icon: Users },
       { label: 'Teachers', path: '/teachers', icon: GraduationCap },
+      { label: 'Teacher Permissions', path: '/teacher-permissions', icon: ShieldCheck },
     ],
   },
   {

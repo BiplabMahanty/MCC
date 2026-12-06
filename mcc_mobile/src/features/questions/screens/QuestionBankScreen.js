@@ -20,6 +20,7 @@ import FilterBar from '../../admin/components/FilterBar';
 import RelationSelectField from '../../admin/components/RelationSelectField';
 import { useAdminOptions } from '../../admin/hooks/useAdminEntities';
 import usePortalQuery from '../../portal/hooks/usePortalQuery';
+import useAuth from '../../../hooks/useAuth';
 import { useDeleteQuestion, useQuestions } from '../hooks/useQuestions';
 import useDebouncedValue from '../../admin/hooks/useDebouncedValue';
 
@@ -60,6 +61,7 @@ function QuestionItem({ item, admin, onPreview, onEdit, onDelete }) {
 }
 
 export default function QuestionBankScreen({ navigation, route }) {
+  const { can } = useAuth();
   const { role } = route.params;
   const admin = role === 'admin';
   const [search, setSearch] = useState('');
@@ -75,7 +77,10 @@ export default function QuestionBankScreen({ navigation, route }) {
     chapterId: chapterId || undefined,
     difficulty,
   });
-  const deleteMutation = useDeleteQuestion();
+  const deleteMutation = useDeleteQuestion(role);
+  const canCreate = admin || can('question.create');
+  const canUpdate = admin || can('question.update');
+  const canDelete = admin || can('question.delete');
   const adminSubjects = useAdminOptions('subjects', admin);
   const teacherSubjects = usePortalQuery('teacher', 'subjects', !admin);
   const subjects = admin
@@ -133,8 +138,8 @@ export default function QuestionBankScreen({ navigation, route }) {
         <AdminHeader
           actionLabel="Add question"
           onAction={
-            admin
-              ? () => navigation.navigate('QuestionForm', { role: 'admin' })
+            canCreate
+              ? () => navigation.navigate('QuestionForm', { role })
               : undefined
           }
           onBack={navigation.goBack}
@@ -206,12 +211,12 @@ export default function QuestionBankScreen({ navigation, route }) {
           onRefresh={query.refetch}
           renderItem={({ item }) => (
             <QuestionItem
-              admin={admin}
+              admin={admin || canUpdate || canDelete}
               item={item}
               onDelete={() => confirmDelete(item)}
               onEdit={() =>
                 navigation.navigate('QuestionForm', {
-                  role: 'admin',
+                  role,
                   id: item._id,
                 })
               }

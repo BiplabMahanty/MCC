@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { listTeachers, createTeacher, updateTeacher, deleteTeacher } from '../api/teachers';
+import { listTeachers, createTeacher, updateTeacher, deleteTeacher, getTeacherPermissions, updateTeacherPermissions } from '../api/teachers';
 
 export function useTeachers(params) {
   return useQuery({
@@ -30,5 +30,24 @@ export function useDeleteTeacher() {
   return useMutation({
     mutationFn: deleteTeacher,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['teachers'] }); qc.invalidateQueries({ queryKey: ['teachers-select'] }); },
+  });
+}
+
+export function useTeacherPermissions(id, enabled = true) {
+  return useQuery({
+    queryKey: ['teacher-permissions', id],
+    queryFn: () => getTeacherPermissions(id),
+    enabled: Boolean(id) && enabled,
+  });
+}
+
+export function useUpdateTeacherPermissions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, permissions }) => updateTeacherPermissions(id, permissions),
+    onSuccess: (data, variables) => {
+      qc.setQueryData(['teacher-permissions', variables.id], data);
+      qc.invalidateQueries({ queryKey: ['teachers'] });
+    },
   });
 }

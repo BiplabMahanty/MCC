@@ -18,7 +18,7 @@ function parseTableRows(value) {
     .map((row) => row.split('|').map((cell) => cell.trim()));
 }
 
-export default function ContentBlockEditor({ block, onChange, onRemove }) {
+export default function ContentBlockEditor({ block, onChange, onRemove, role = 'admin' }) {
   const [uploading, setUploading] = useState(false);
 
   async function selectImage() {
@@ -40,7 +40,7 @@ export default function ContentBlockEditor({ block, onChange, onRemove }) {
 
     try {
       setUploading(true);
-      onChange(await uploadQuestionImage(asset));
+      onChange(await uploadQuestionImage(asset, role));
     } catch (error) {
       Alert.alert('Upload failed', error.message);
     } finally {

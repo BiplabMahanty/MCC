@@ -221,6 +221,7 @@ export default function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       accessToken,
+      can: (permission) => user?.role === 'admin' || Boolean(user?.permissions?.includes(permission)),
       initializationError,
       initializing,
       login,

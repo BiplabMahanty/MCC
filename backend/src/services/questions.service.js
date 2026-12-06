@@ -317,6 +317,41 @@ async function teacherSubjectIds(instituteId, teacherId) {
   }).distinct('_id');
 }
 
+async function assertTeacherSubject(instituteId, teacherId, subjectId) {
+  const allowed = await Subject.exists({
+    _id: subjectId,
+    instituteId,
+    teacherIds: teacherId,
+    isActive: true,
+    isDeleted: false,
+  });
+  if (!allowed) throw new AppError('You are not assigned to this subject.', 403, 'RESOURCE_ACCESS_DENIED');
+}
+
+async function createForTeacher(instituteId, userId, input) {
+  await assertTeacherSubject(instituteId, userId, input.subjectId);
+  return create(instituteId, userId, input);
+}
+
+async function createBulkForTeacher(instituteId, userId, questions) {
+  await Promise.all(questions.map((question) => assertTeacherSubject(instituteId, userId, question.subjectId)));
+  return createBulk(instituteId, userId, questions);
+}
+
+async function updateForTeacher(instituteId, userId, id, input) {
+  const question = await Question.findOne({ _id: id, instituteId, isDeleted: false }).select('subjectId createdBy');
+  if (!question) throw new AppError('Question not found.', 404, 'NOT_FOUND');
+  await assertTeacherSubject(instituteId, userId, input.subjectId || question.subjectId);
+  return update(instituteId, userId, id, input);
+}
+
+async function removeForTeacher(instituteId, userId, id) {
+  const question = await Question.findOne({ _id: id, instituteId, isDeleted: false }).select('subjectId createdBy');
+  if (!question) throw new AppError('Question not found.', 404, 'NOT_FOUND');
+  await assertTeacherSubject(instituteId, userId, question.subjectId);
+  return remove(instituteId, id, userId);
+}
+
 async function listForTeacher(instituteId, teacherId, query) {
   return list(
     instituteId,
@@ -335,11 +370,15 @@ async function getForTeacher(instituteId, teacherId, id) {
 
 module.exports = {
   create,
+  createBulkForTeacher,
+  createForTeacher,
   createBulk,
   getById,
   getForTeacher,
   list,
   listForTeacher,
   remove,
+  removeForTeacher,
   update,
+  updateForTeacher,
 };

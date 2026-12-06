@@ -44,6 +44,7 @@ import StudentResultsScreen from '../features/exams/screens/StudentResultsScreen
 import StudentExamAnalysisScreen from '../features/exams/screens/StudentExamAnalysisScreen';
 import TeacherExamAnalyticsScreen from '../features/exams/screens/TeacherExamAnalyticsScreen';
 import TeacherDetailScreen from '../features/admin/screens/TeacherDetailScreen';
+import TeacherPermissionsScreen from '../features/admin/screens/TeacherPermissionsScreen';
 import FeePlanListScreen from '../features/admin/screens/FeePlanListScreen';
 import FeePlanFormScreen from '../features/admin/screens/FeePlanFormScreen';
 import FeeRecordListScreen from '../features/admin/screens/FeeRecordListScreen';
@@ -102,6 +103,7 @@ const ADMIN_PUSH_SCREENS = (
     <Stack.Screen name="QuestionSetForm" component={QuestionSetFormScreen} />
     <Stack.Screen name="ExamDetail" component={ExamDetailScreen} />
     <Stack.Screen name="TeacherDetail" component={TeacherDetailScreen} />
+    <Stack.Screen name="TeacherPermissions" component={TeacherPermissionsScreen} />
     <Stack.Screen name="FeePlanList" component={FeePlanListScreen} />
     <Stack.Screen name="FeePlanForm" component={FeePlanFormScreen} />
     <Stack.Screen name="FeeRecordList" component={FeeRecordListScreen} />
@@ -311,6 +313,11 @@ export default function RootNavigator() {
           component={QuestionBankScreen}
           initialParams={{ role: 'teacher' }}
         />
+        <Stack.Screen name="QuestionForm" component={QuestionFormScreen} />
+        <Stack.Screen name="QuestionSetList" component={QuestionSetListScreen} initialParams={{ role: 'teacher' }} />
+        <Stack.Screen name="QuestionSetForm" component={QuestionSetFormScreen} initialParams={{ role: 'teacher' }} />
+        <Stack.Screen name="QuestionSetSelector" component={QuestionSetSelectorScreen} initialParams={{ role: 'teacher' }} />
+        <Stack.Screen name="ExamForm" component={ExamFormScreen} initialParams={{ role: 'teacher' }} />
         <Stack.Screen
           name="QuestionPreview"
           component={QuestionPreviewScreen}

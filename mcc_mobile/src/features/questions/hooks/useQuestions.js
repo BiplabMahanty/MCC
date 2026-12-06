@@ -41,11 +41,11 @@ export function useQuestion(role, id) {
   });
 }
 
-export function useSaveQuestion(id) {
+export function useSaveQuestion(id, role = 'admin') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input) =>
-      id ? updateQuestion(id, input) : createQuestion(input),
+      id ? updateQuestion(id, input, role) : createQuestion(input, role),
     async onSuccess() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['questions'] }),
@@ -58,10 +58,10 @@ export function useSaveQuestion(id) {
   });
 }
 
-export function useDeleteQuestion() {
+export function useDeleteQuestion(role = 'admin') {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: deleteQuestion,
+    mutationFn: (id) => deleteQuestion(id, role),
     async onSuccess() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['questions'] }),

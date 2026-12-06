@@ -15,6 +15,7 @@ export default function QuestionEditor({
   chapters,
   onChange,
   errors,
+  role = 'admin',
 }) {
   function update(field, value) {
     onChange({ ...question, [field]: value });
@@ -103,6 +104,7 @@ export default function QuestionEditor({
         <BlockCollectionEditor
           blocks={question.content}
           onChange={(value) => update('content', value)}
+          role={role}
         />
       </View>
 
@@ -121,6 +123,7 @@ export default function QuestionEditor({
             onCorrect={() => update('correctOptionIndex', index)}
             onRemove={() => removeOption(index)}
             option={option}
+            role={role}
           />
         ))}
         {question.options.length < 8 ? (

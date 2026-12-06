@@ -105,6 +105,10 @@ const userSchema = new mongoose.Schema(
       enum: ROLE_VALUES,
       required: true,
     },
+    permissions: {
+      type: [{ type: String, trim: true }],
+      default: [],
+    },
     phone: {
       type: String,
       required: true,

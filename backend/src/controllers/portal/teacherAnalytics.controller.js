@@ -1,6 +1,7 @@
 const asyncHandler = require('../../utils/asyncHandler');
 const analyticsService = require('../../services/exam/analytics.service');
 const resultService = require('../../services/exam/result.service');
+const examPortalService = require('../../services/portal/examPortal.service');
 const validate = require('../../middleware/validate');
 const { idParamsSchema } = require('../../validators/admin/common.validators');
 const { z } = require('zod');
@@ -65,4 +66,22 @@ const getStudentAnswerReview = [
   }),
 ];
 
-module.exports = { getAnalytics, getMonitor, listResults, getStudentAnswerReview };
+const publishResults = [
+  validate(idParamsSchema, 'params'),
+  asyncHandler(async (req, res) => {
+    await examPortalService.getManageExam(req.user._id, req.user.instituteId, req.params.id);
+    const data = await resultService.publishResults(req.params.id, req.user.instituteId, req.user._id);
+    res.json({ data });
+  }),
+];
+
+const unpublishResults = [
+  validate(idParamsSchema, 'params'),
+  asyncHandler(async (req, res) => {
+    await examPortalService.getManageExam(req.user._id, req.user.instituteId, req.params.id);
+    await resultService.unpublishResults(req.params.id, req.user.instituteId);
+    res.json({ success: true });
+  }),
+];
+
+module.exports = { getAnalytics, getMonitor, listResults, getStudentAnswerReview, publishResults, unpublishResults };

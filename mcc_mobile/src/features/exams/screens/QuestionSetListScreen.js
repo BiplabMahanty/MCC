@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AdminHeader from '../../admin/components/AdminHeader';
 import RelationSelectField from '../../admin/components/RelationSelectField';
 import { useAdminOptions } from '../../admin/hooks/useAdminEntities';
+import usePortalQuery from '../../portal/hooks/usePortalQuery';
 import AppButton from '../../../components/common/AppButton';
 import EmptyState from '../../../components/common/EmptyState';
 import Loader from '../../../components/common/Loader';
@@ -25,20 +26,23 @@ import {
   useDeleteQuestionSet,
 } from '../hooks/useQuestionSetsList';
 
-export default function QuestionSetListScreen({ navigation }) {
+export default function QuestionSetListScreen({ navigation, route }) {
+  const role = route.params?.role ?? 'admin';
   const [search, setSearch] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
-  const subjectsQuery = useAdminOptions('subjects');
-  const chaptersQuery = useAdminOptions('chapters', true, {
+  const subjectsQuery = useAdminOptions('subjects', role !== 'teacher');
+  const chaptersQuery = useAdminOptions('chapters', role !== 'teacher', {
     subjectId: subjectId || undefined,
   });
+  const teacherSubjectsQuery = usePortalQuery('teacher', 'subjects', role === 'teacher');
+  const teacherChaptersQuery = usePortalQuery('teacher', 'chapters', role === 'teacher');
   const query = useQuestionSetsList({
     search: search || undefined,
     subjectId: subjectId || undefined,
     chapterId: chapterId || undefined,
-  });
-  const deleteSet = useDeleteQuestionSet();
+  }, role);
+  const deleteSet = useDeleteQuestionSet(role);
 
   const items = useMemo(
     () => query.data?.pages.flatMap((p) => p.data) ?? [],
@@ -95,14 +99,14 @@ export default function QuestionSetListScreen({ navigation }) {
             setSubjectId(value);
             setChapterId('');
           }}
-          options={subjectsQuery.data?.data || []}
+          options={role === 'teacher' ? (teacherSubjectsQuery.data?.data || []) : (subjectsQuery.data?.data || [])}
           value={subjectId}
         />
         <RelationSelectField
           allowClear
           label="Chapter filter"
           onChange={setChapterId}
-          options={chaptersQuery.data?.data || []}
+          options={(role === 'teacher' ? (teacherChaptersQuery.data?.data || []) : (chaptersQuery.data?.data || [])).filter((chapter) => !subjectId || chapter.subjectId?._id === subjectId || chapter.subjectId === subjectId)}
           value={chapterId}
         />
 

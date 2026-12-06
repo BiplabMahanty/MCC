@@ -72,13 +72,37 @@ async function getTeacher(req, res) {
   res.status(200).json({ data });
 }
 
+async function createTeacher(req, res) {
+  const data = await questionsService.createForTeacher(req.user.instituteId, req.user._id, req.body);
+  res.status(201).json({ data });
+}
+
+async function createBulkTeacher(req, res) {
+  const data = await questionsService.createBulkForTeacher(req.user.instituteId, req.user._id, req.body.questions);
+  res.status(201).json({ data, count: data.length });
+}
+
+async function updateTeacher(req, res) {
+  const data = await questionsService.updateForTeacher(req.user.instituteId, req.user._id, req.params.id, req.body);
+  res.json({ data });
+}
+
+async function removeTeacher(req, res) {
+  await questionsService.removeForTeacher(req.user.instituteId, req.user._id, req.params.id);
+  res.status(204).send();
+}
+
 module.exports = {
   create,
+  createBulkTeacher,
+  createTeacher,
   createBulk,
   getAdmin,
   getTeacher,
   listAdmin,
   listTeacher,
   remove,
+  removeTeacher,
   update,
+  updateTeacher,
 };

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, ShieldCheck } from 'lucide-react';
 import { useTeachers, useDeleteTeacher } from '../../hooks/useTeachers';
 import { useToast } from '../../components/ui/Toast';
 import Button from '../../components/ui/Button';
@@ -11,6 +11,7 @@ import Pagination from '../../components/ui/Pagination';
 import Modal from '../../components/ui/Modal';
 import ErrorState from '../../components/ui/ErrorState';
 import TeacherForm from './TeacherForm';
+import TeacherPermissionsModal from './TeacherPermissionsModal';
 import useDebounce from '../../hooks/useDebounce';
 
 const FILTERS = [
@@ -27,6 +28,7 @@ export default function TeacherListPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [permissionsTeacher, setPermissionsTeacher] = useState(null);
 
   const debouncedSearch = useDebounce(search, 300);
   const deleteTeacher = useDeleteTeacher();
@@ -88,6 +90,9 @@ export default function TeacherListPage() {
       accessorKey: '_id',
       cell: (_, row) => (
         <div className="flex items-center gap-2">
+          <button onClick={() => setPermissionsTeacher(row)} title="Manage permissions" className="p-1.5 rounded-lg text-text-muted hover:bg-surface hover:text-brand transition-colors">
+            <ShieldCheck size={14} />
+          </button>
           <button onClick={() => openEdit(row)} className="p-1.5 rounded-lg text-text-muted hover:bg-surface hover:text-brand transition-colors">
             <Pencil size={14} />
           </button>
@@ -136,6 +141,7 @@ export default function TeacherListPage() {
       )}
 
       <TeacherForm open={formOpen} onClose={() => setFormOpen(false)} teacher={editing} />
+      <TeacherPermissionsModal open={!!permissionsTeacher} teacher={permissionsTeacher} onClose={() => setPermissionsTeacher(null)} />
 
       <Modal
         open={!!deleting}

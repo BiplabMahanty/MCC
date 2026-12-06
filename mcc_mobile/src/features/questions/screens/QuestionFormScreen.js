@@ -148,6 +148,7 @@ function FormContent({
   initialSubjectId,
   initialChapterId,
   returnTo,
+  role,
 }) {
   const [question, setQuestion] = useState(() =>
     initialQuestion(record, {
@@ -156,7 +157,7 @@ function FormContent({
     }),
   );
   const [errors, setErrors] = useState({});
-  const saveMutation = useSaveQuestion(id);
+  const saveMutation = useSaveQuestion(id, role);
   const chaptersQuery = useAdminOptions('chapters', !!question.subjectId, {
     subjectId: question.subjectId,
   });
@@ -215,6 +216,7 @@ function FormContent({
           errors={errors}
           onChange={setQuestion}
           question={question}
+          role={role}
           subjects={subjects}
           chapters={chaptersQuery.data?.data || chapters || []}
         />
@@ -236,7 +238,8 @@ function FormContent({
 export default function QuestionFormScreen({ navigation, route }) {
   const { id, initialSubjectId, initialChapterId, returnTo } =
     route.params ?? {};
-  const questionQuery = useQuestion('admin', id);
+  const role = route.params?.role ?? 'admin';
+  const questionQuery = useQuestion(role, id);
   const subjectsQuery = useAdminOptions('subjects');
   const subjectId =
     questionQuery.data?.data?.subjectId?._id ||
@@ -291,6 +294,7 @@ export default function QuestionFormScreen({ navigation, route }) {
         initialSubjectId={initialSubjectId}
         initialChapterId={initialChapterId}
         returnTo={returnTo}
+      role={role}
       />
     </Screen>
   );

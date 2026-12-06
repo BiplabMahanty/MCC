@@ -12,11 +12,11 @@ import {
   deleteQuestionSet,
 } from '../services/questionSetsApi';
 
-export function useQuestionSetsList(params = {}) {
+export function useQuestionSetsList(params = {}, role = 'admin') {
   return useInfiniteQuery({
     queryKey: ['question-sets-list', params],
     queryFn: ({ pageParam = 1, signal }) =>
-      listQuestionSets({ ...params, page: pageParam, limit: 20 }, signal),
+      listQuestionSets({ ...params, page: pageParam, limit: 20 }, signal, role),
     getNextPageParam: (lastPage) => {
       const { page, totalPages } = lastPage.pagination || {};
       return page < totalPages ? page + 1 : undefined;
@@ -25,25 +25,25 @@ export function useQuestionSetsList(params = {}) {
   });
 }
 
-export function useQuestionSet(id) {
+export function useQuestionSet(id, role = 'admin') {
   return useQuery({
     queryKey: ['question-set', id],
-    queryFn: ({ signal }) => getQuestionSet(id, signal),
+    queryFn: ({ signal }) => getQuestionSet(id, signal, role),
     enabled: !!id,
   });
 }
 
-export function useCreateQuestionSet() {
+export function useCreateQuestionSet(role = 'admin') {
   return useMutation({
-    mutationFn: (data) => createQuestionSet(data),
+    mutationFn: (data) => createQuestionSet(data, role),
   });
 }
 
-export function useUpdateQuestionSet() {
+export function useUpdateQuestionSet(role = 'admin') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }) => updateQuestionSet(id, data),
+    mutationFn: ({ id, data }) => updateQuestionSet(id, data, role),
     onSuccess: (_result, variables) =>
       Promise.all([
         queryClient.invalidateQueries({
@@ -54,8 +54,8 @@ export function useUpdateQuestionSet() {
   });
 }
 
-export function useDeleteQuestionSet() {
+export function useDeleteQuestionSet(role = 'admin') {
   return useMutation({
-    mutationFn: (id) => deleteQuestionSet(id),
+    mutationFn: (id) => deleteQuestionSet(id, role),
   });
 }

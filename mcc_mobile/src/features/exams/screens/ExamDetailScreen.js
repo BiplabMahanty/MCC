@@ -32,8 +32,8 @@ export default function ExamDetailScreen({ navigation, route }) {
     refetch,
     isFetching,
   } = useExam(role, id);
-  const publishMutation = usePublishExam();
-  const unpublishMutation = useUnpublishExam();
+  const publishMutation = usePublishExam(role);
+  const unpublishMutation = useUnpublishExam(role);
 
   if (isPending)
     return (
@@ -53,6 +53,7 @@ export default function ExamDetailScreen({ navigation, route }) {
     );
 
   const isAdmin = role === 'admin';
+  const canManage = isAdmin || role === 'teacher';
   const isStudent = role === 'student';
 
   async function handlePublish() {
@@ -123,7 +124,7 @@ export default function ExamDetailScreen({ navigation, route }) {
           </View>
         ) : null}
 
-        {isAdmin && exam.status === 'draft' && (
+        {canManage && exam.status === 'draft' && (
           <AppButton
             disabled={publishMutation.isPending}
             label={publishMutation.isPending ? 'Publishing…' : 'Publish exam'}
@@ -131,7 +132,7 @@ export default function ExamDetailScreen({ navigation, route }) {
           />
         )}
 
-        {isAdmin && exam.status === 'published' && (
+        {canManage && exam.status === 'published' && (
           <AppButton
             disabled={unpublishMutation.isPending}
             label={
@@ -141,7 +142,7 @@ export default function ExamDetailScreen({ navigation, route }) {
           />
         )}
 
-        {isAdmin && exam.status === 'draft' && (
+        {canManage && exam.status === 'draft' && (
           <AppButton
             label="Edit exam"
             onPress={() =>

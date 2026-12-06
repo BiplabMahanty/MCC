@@ -3,6 +3,8 @@ const Exam = require('../../models/Exam');
 const ExamAttempt = require('../../models/ExamAttempt');
 const Subject = require('../../models/Subject');
 const User = require('../../models/User');
+const QuestionSet = require('../../models/QuestionSet');
+const adminExamsService = require('../admin/exams.service');
 const AppError = require('../../utils/AppError');
 const { ROLES } = require('../../constants/roles');
 const { paginationMeta, paginationWindow } = require('../../utils/pagination');
@@ -14,6 +16,81 @@ const populateRefs = [
   { path: 'subjectId', select: 'name code' },
   { path: 'questionSetIds', select: 'name totalQuestions subjectId' },
 ];
+
+async function teacherManageAccess(userId, instituteId, input = {}) {
+  const [batchIds, subjectIds] = await Promise.all([
+    Batch.find({ instituteId, teacherIds: userId, isActive: true, isDeleted: false }).distinct('_id'),
+    Subject.find({ instituteId, teacherIds: userId, isActive: true, isDeleted: false }).distinct('_id'),
+  ]);
+  if (input.batchId && !batchIds.some((id) => String(id) === String(input.batchId))) {
+    throw new AppError('You are not assigned to this batch.', 403, 'RESOURCE_ACCESS_DENIED');
+  }
+  if (input.subjectId && !subjectIds.some((id) => String(id) === String(input.subjectId))) {
+    throw new AppError('You are not assigned to this subject.', 403, 'RESOURCE_ACCESS_DENIED');
+  }
+  if (input.questionSetIds || input.questionSetId) {
+    const ids = [...(input.questionSetIds || []), ...(input.questionSetId ? [input.questionSetId] : [])];
+    const sets = await QuestionSet.find({ _id: { $in: ids }, instituteId, isDeleted: false }).select('subjectId createdBy').lean();
+    if (sets.length !== new Set(ids.map(String)).size || sets.some((set) => !subjectIds.some((id) => String(id) === String(set.subjectId)))) {
+      throw new AppError('One or more question sets are outside your assigned subjects.', 403, 'RESOURCE_ACCESS_DENIED');
+    }
+  }
+  return { batchIds, subjectIds };
+}
+
+async function listTeacherManageExams(userId, instituteId, query) {
+  const { page, limit, status, batchId, subjectId } = query;
+  const { skip } = paginationWindow(page, limit);
+  const { batchIds, subjectIds } = await teacherManageAccess(userId, instituteId, { batchId, subjectId });
+  const filter = {
+    instituteId,
+    isDeleted: false,
+    ...(status && { status }),
+    ...(batchId && { batchId }),
+    ...(subjectId && { subjectId }),
+    $or: [{ createdBy: userId }, { teacherIds: userId }, { batchId: { $in: batchIds } }, { subjectId: { $in: subjectIds } }],
+  };
+  const [data, total] = await Promise.all([
+    Exam.find(filter).select(examListSelect).populate(populateRefs).sort({ startTime: -1 }).skip(skip).limit(limit).lean(),
+    Exam.countDocuments(filter),
+  ]);
+  return { data, pagination: paginationMeta(page, limit, total) };
+}
+
+async function getManageExam(userId, instituteId, id) {
+  const { batchIds, subjectIds } = await teacherManageAccess(userId, instituteId);
+  const exam = await Exam.findOne({ _id: id, instituteId, isDeleted: false, $or: [{ createdBy: userId }, { teacherIds: userId }, { batchId: { $in: batchIds } }, { subjectId: { $in: subjectIds } }] }).populate(populateRefs).lean();
+  if (!exam) throw new AppError('Exam not found.', 404, 'NOT_FOUND');
+  return exam;
+}
+
+async function createTeacherExam(userId, instituteId, input) {
+  await teacherManageAccess(userId, instituteId, input);
+  return adminExamsService.create(instituteId, userId, { ...input, teacherIds: [...new Set([...(input.teacherIds || []), String(userId)])] });
+}
+
+async function updateTeacherExam(userId, instituteId, id, input) {
+  const exam = await getManageExam(userId, instituteId, id);
+  if (String(exam.createdBy) !== String(userId)) throw new AppError('You can only update exams you created.', 403, 'RESOURCE_ACCESS_DENIED');
+  await teacherManageAccess(userId, instituteId, { ...exam, ...input });
+  return adminExamsService.update(instituteId, userId, id, input);
+}
+
+async function publishTeacherExam(userId, instituteId, id) {
+  const exam = await getManageExam(userId, instituteId, id);
+  return adminExamsService.publish(instituteId, userId, exam._id);
+}
+
+async function unpublishTeacherExam(userId, instituteId, id) {
+  const exam = await getManageExam(userId, instituteId, id);
+  return adminExamsService.unpublish(instituteId, userId, exam._id);
+}
+
+async function removeTeacherExam(userId, instituteId, id) {
+  const exam = await getManageExam(userId, instituteId, id);
+  if (String(exam.createdBy) !== String(userId)) throw new AppError('You can only delete exams you created.', 403, 'RESOURCE_ACCESS_DENIED');
+  return adminExamsService.remove(instituteId, userId, id);
+}
 
 // ── Teacher ──────────────────────────────────────────────────────────────────
 
@@ -192,8 +269,15 @@ async function getStudentExam(userId, instituteId, id) {
 }
 
 module.exports = {
+  createTeacherExam,
+  getManageExam,
   getStudentExam,
   getTeacherExam,
   listStudentExams,
   listTeacherExams,
+  listTeacherManageExams,
+  publishTeacherExam,
+  removeTeacherExam,
+  unpublishTeacherExam,
+  updateTeacherExam,
 };
