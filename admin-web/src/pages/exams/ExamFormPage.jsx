@@ -145,8 +145,16 @@ export default function ExamFormPage() {
   const [negativeMarking, setNegativeMarking] = useState(false);
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm({
-    defaultValues: { negativeMarking: false, negativeMarks: 0, academicSession: getCurrentAcademicSession() },
+    defaultValues: {
+      negativeMarking: false,
+      negativeMarks: 0,
+      mode: 'online',
+      omrSubmissionDeadline: '',
+      omrAnswerKeyText: '',
+      academicSession: getCurrentAcademicSession(),
+    },
   });
+  const currentMode = watch('mode') || 'online';
 
   useEffect(() => {
     if (!isEdit || !exam) return;
@@ -164,6 +172,9 @@ export default function ExamFormPage() {
       negativeMarking: exam.negativeMarking ?? false,
       negativeMarks: exam.negativeMarks ?? 0,
       instructions: exam.instructions ?? '',
+      mode: exam.mode ?? 'online',
+      omrSubmissionDeadline: toLocalDatetimeValue(exam.omrSubmissionDeadline),
+      omrAnswerKeyText: exam.omrAnswerKey?.join(', ') ?? '',
     });
     setNegativeMarking(exam.negativeMarking ?? false);
     setQuestionSetIds(exam.questionSetIds?.map((set) => set._id ?? set) ?? (exam.questionSetId ? [exam.questionSetId?._id ?? exam.questionSetId] : []));
@@ -176,8 +187,18 @@ export default function ExamFormPage() {
       return;
     }
     try {
+      const answerKey = String(values.omrAnswerKeyText ?? '')
+        .split(/[\s,]+/)
+        .filter(Boolean)
+        .map(Number);
+      if (values.mode === 'offline' &&
+          (answerKey.length !== 50 || answerKey.some((answer) => !Number.isInteger(answer) || answer < 0 || answer > 3))) {
+        toast.error('Offline OMR exams require exactly 50 answers using only 0, 1, 2, or 3.');
+        return;
+      }
       const payload = {
         ...values,
+        mode: values.mode || 'online',
         durationMinutes: Number(values.durationMinutes),
         totalMarks: Number(values.totalMarks),
         marksPerQuestion: Number(values.marksPerQuestion),
@@ -187,6 +208,14 @@ export default function ExamFormPage() {
         questionSetIds,
         teacherIds,
       };
+      delete payload.omrAnswerKeyText;
+      if (payload.mode === 'offline') {
+        payload.omrAnswerKey = answerKey;
+        payload.omrSubmissionDeadline = new Date(values.omrSubmissionDeadline).toISOString();
+      } else {
+        payload.omrAnswerKey = [];
+        payload.omrSubmissionDeadline = null;
+      }
       if (!payload.subjectId) delete payload.subjectId;
       if (isEdit) {
         await updateExam.mutateAsync({ id, data: payload });
@@ -232,9 +261,24 @@ export default function ExamFormPage() {
               {...register('batchId', { required: 'Batch is required' })} />
             <Select label="Primary Subject (optional)" options={subjectOptions} placeholder="All selected question-set subjects"
               {...register('subjectId')} />
+            <Select label="Exam Mode *" options={[{ value: 'online', label: 'Online exam' }, { value: 'offline', label: 'Offline OMR sheet' }]} error={errors.mode?.message}
+              {...register('mode', { required: 'Mode is required' })} />
           </div>
           <MultiSelect label="Assign Teachers" options={teacherOptions} value={teacherIds} onChange={setTeacherIds} max={10} placeholder="Select teachers..." />
         </div>
+
+        {currentMode === 'offline' && (
+          <div className="bg-card border border-amber-300 rounded-xl p-5 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Offline OMR Configuration</h2>
+              <p className="text-xs text-text-muted mt-1">This uses the Mahapatra Coaching Center 50-question sheet. Answer values are 0=A, 1=B, 2=C, 3=D.</p>
+            </div>
+            <Input label="OMR Submission Deadline *" type="datetime-local" error={errors.omrSubmissionDeadline?.message}
+              {...register('omrSubmissionDeadline', { required: 'OMR deadline is required' })} />
+            <Textarea label="OMR Answer Key *" rows={3} placeholder="0, 1, 2, 3, ... (exactly 50 values)" error={errors.omrAnswerKeyText?.message}
+              {...register('omrAnswerKeyText', { required: 'Answer key is required' })} />
+          </div>
+        )}
 
         {/* Schedule */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">

@@ -240,6 +240,30 @@ async function publish(instituteId, userId, id) {
       'INVALID_QUESTION',
     );
 
+  if (exam.mode === 'offline') {
+    if (questions.length !== 50) {
+      throw new AppError(
+        'The Mahapatra OMR sheet requires exactly 50 questions.',
+        400,
+        'INVALID_OMR_QUESTION_COUNT',
+      );
+    }
+    if (exam.omrAnswerKey.length !== questions.length) {
+      throw new AppError(
+        'The OMR answer key must contain one answer for every question.',
+        400,
+        'INVALID_OMR_ANSWER_KEY',
+      );
+    }
+    if (!exam.omrSubmissionDeadline) {
+      throw new AppError(
+        'Set an OMR submission deadline before publishing.',
+        400,
+        'MISSING_OMR_DEADLINE',
+      );
+    }
+  }
+
   exam.questions = questions.map((q) => ({
     questionId: q._id,
     content: q.content,

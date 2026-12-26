@@ -8,6 +8,7 @@ const studentPortalRoutes = require('./portal/student.routes');
 const teacherPortalRoutes = require('./portal/teacher.routes');
 const notificationsRoutes = require('./notifications.routes');
 const reportsRoutes = require('./reports.routes');
+const omrRoutes = require('./omr.routes');
 
 const router = express.Router();
 
@@ -19,5 +20,6 @@ router.use('/student', studentPortalRoutes);
 router.use('/teacher', teacherPortalRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/reports', reportsRoutes);
+router.use('/student/omr', omrRoutes);
 
 module.exports = router;

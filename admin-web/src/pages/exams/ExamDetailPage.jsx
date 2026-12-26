@@ -211,6 +211,7 @@ export default function ExamDetailPage() {
           <InfoRow label="Batch" value={exam.batchId?.name} />
           <InfoRow label="Subjects" value={exam.questionSetIds?.map((set) => set.subjectId?.name).filter(Boolean).filter((name, i, names) => names.indexOf(name) === i).join(', ') || exam.subjectId?.name || 'Multiple / not specified'} />
           <InfoRow label="Teachers" value={exam.teacherIds?.map((t) => t.name).join(', ') || '—'} />
+          <InfoRow label="Mode" value={exam.mode === 'offline' ? 'Offline OMR (Mahapatra 50)' : 'Online'} />
           <InfoRow label="Start Time" value={fmt(exam.startTime)} />
           <InfoRow label="End Time" value={fmt(exam.endTime)} />
           <InfoRow label="Duration" value={`${exam.durationMinutes} minutes`} />
@@ -219,6 +220,12 @@ export default function ExamDetailPage() {
           <InfoRow label="Negative Marking" value={exam.negativeMarking ? `Yes (−${exam.negativeMarks} per wrong)` : 'No'} />
           <InfoRow label="Question Sets" value={exam.questionSetIds?.length ?? (exam.questionSetId ? 1 : 0)} />
           <InfoRow label="Questions" value={exam.questions?.length ?? exam.questionIds?.length ?? 0} />
+          {exam.mode === 'offline' && (
+            <>
+              <InfoRow label="OMR Deadline" value={fmt(exam.omrSubmissionDeadline)} />
+              <InfoRow label="Answer Key" value={`${exam.omrAnswerKey?.length ?? 0} answers configured`} />
+            </>
+          )}
           {exam.instructions && (
             <div className="pt-2 border-t border-border">
               <p className="text-xs text-text-muted mb-1">Instructions</p>

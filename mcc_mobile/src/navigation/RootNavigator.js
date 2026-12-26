@@ -40,6 +40,8 @@ import ExamInstructionsScreen from '../features/exams/screens/ExamInstructionsSc
 import ExamEngineScreen from '../features/exams/screens/ExamEngineScreen';
 import ExamResultScreen from '../features/exams/screens/ExamResultScreen';
 import ExamReviewScreen from '../features/exams/screens/ExamReviewScreen';
+import OMRCameraScreen from '../features/exams/screens/OMRCameraScreen';
+import OMRPreviewScreen from '../features/exams/screens/OMRPreviewScreen';
 import StudentResultsScreen from '../features/exams/screens/StudentResultsScreen';
 import StudentExamAnalysisScreen from '../features/exams/screens/StudentExamAnalysisScreen';
 import TeacherExamAnalyticsScreen from '../features/exams/screens/TeacherExamAnalyticsScreen';
@@ -393,6 +395,8 @@ export default function RootNavigator() {
         <Stack.Screen name="ExamEngine" component={ExamEngineScreen} />
         <Stack.Screen name="StudentResults" component={StudentResultsScreen} />
         <Stack.Screen name="StudentExamAnalysis" component={StudentExamAnalysisScreen} />
+        <Stack.Screen name="OMRCamera" component={OMRCameraScreen} />
+        <Stack.Screen name="OMRPreview" component={OMRPreviewScreen} />
         <Stack.Screen
           name="StudentSchedule"
           component={ScheduleScreen}

@@ -1,6 +1,7 @@
 const Question = require('../models/Question');
 const Chapter = require('../models/Chapter');
 const Subject = require('../models/Subject');
+const QuestionSet = require('../models/QuestionSet');
 const AppError = require('../utils/AppError');
 const { paginationMeta, paginationWindow } = require('../utils/pagination');
 const uploadsService = require('./uploads.service');
@@ -137,6 +138,17 @@ async function list(instituteId, query, allowedSubjectIds) {
   const { page, limit } = query;
   const { skip } = paginationWindow(page, limit);
   const filter = listFilter(instituteId, query, allowedSubjectIds);
+  if (query.questionSetId) {
+    const set = await QuestionSet.findOne({
+      _id: query.questionSetId,
+      instituteId,
+      isDeleted: false,
+    })
+      .select('questionIds')
+      .lean();
+    if (!set) throw new AppError('Question set not found.', 404, 'NOT_FOUND');
+    filter._id = { $in: set.questionIds };
+  }
   const [questions, total] = await Promise.all([
     Question.find(filter)
       .select('subjectId chapterId topic difficulty content isActive updatedAt')

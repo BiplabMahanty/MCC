@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const ATTEMPT_STATUSES = ['in_progress', 'submitted', 'auto_submitted'];
+const ATTEMPT_STATUSES = ['in_progress', 'submitted', 'auto_submitted', 'omr_submitted'];
 
 // Each saved answer carries a clientTs so older syncs never overwrite newer ones
 const answerSchema = new mongoose.Schema(
@@ -55,6 +55,14 @@ const examAttemptSchema = new mongoose.Schema(
     totalMarks: { type: Number, default: 0 },
     percentage: { type: Number, default: 0 },
     bullmqJobId: { type: String, default: null },
+    // OMR-specific fields (offline exams only)
+    omrImageUrl: { type: String, default: null },
+    omrImageStorageKey: { type: String, default: null },
+    omrDetectedAnswers: { type: [Number], default: [] },
+    omrConfidenceScores: { type: [Number], default: [] },
+    omrRollNumber: { type: String, default: null },
+    omrRollNumberDigits: { type: [Number], default: [] },
+    omrSubmittedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

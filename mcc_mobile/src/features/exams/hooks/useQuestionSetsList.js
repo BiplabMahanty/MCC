@@ -34,8 +34,14 @@ export function useQuestionSet(id, role = 'admin') {
 }
 
 export function useCreateQuestionSet(role = 'admin') {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data) => createQuestionSet(data, role),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['question-sets'] }),
+        queryClient.invalidateQueries({ queryKey: ['question-sets-list'] }),
+      ]),
   });
 }
 

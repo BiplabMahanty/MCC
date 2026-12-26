@@ -13,7 +13,11 @@ function Row({ label, value }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value ?? '—'}</Text>
+      {typeof value === 'string' ? (
+        <Text style={styles.rowValue}>{value ?? '—'}</Text>
+      ) : (
+        value
+      )}
     </View>
   );
 }
@@ -84,6 +88,16 @@ export default function ExamDetailScreen({ navigation, route }) {
 
         <View style={styles.card}>
           <Row label="Type" value={exam.examType?.replace('_', ' ')} />
+          <Row
+            label="Mode"
+            value={
+              <View style={[styles.modeBadge, exam.mode === 'offline' ? styles.offlineBadge : styles.onlineBadge]}>
+                <Text style={[styles.modeBadgeText, exam.mode === 'offline' ? styles.offlineBadgeText : styles.onlineBadgeText]}>
+                  {exam.mode === 'offline' ? '📄 OFFLINE' : '🟢 ONLINE'}
+                </Text>
+              </View>
+            }
+          />
           <Row label="Session" value={exam.academicSession} />
           <Row label="Batch" value={exam.batchId?.name} />
           <Row label="Subjects" value={subjectNames(exam)} />
@@ -170,10 +184,17 @@ export default function ExamDetailScreen({ navigation, route }) {
           />
         )}
 
-        {isStudent && exam.status === 'published' && !exam.attemptStatus && (
+        {isStudent && exam.status === 'published' && !exam.attemptStatus && exam.mode === 'online' && (
           <AppButton
             label="Start exam"
             onPress={() => navigation.navigate('ExamInstructions', { id })}
+          />
+        )}
+
+        {isStudent && exam.status === 'published' && !exam.attemptStatus && exam.mode === 'offline' && (
+          <AppButton
+            label="Submit OMR Sheet"
+            onPress={() => navigation.navigate('OMRCamera', { examId: id, examName: exam.name })}
           />
         )}
 
@@ -181,6 +202,13 @@ export default function ExamDetailScreen({ navigation, route }) {
           <AppButton
             label="Continue exam"
             onPress={() => navigation.navigate('ExamEngine', { examId: id })}
+          />
+        )}
+
+        {isStudent && exam.attemptStatus === 'omr_submitted' && (
+          <AppButton
+            label="View Result"
+            onPress={() => navigation.navigate('StudentExamResult', { examId: id })}
           />
         )}
 
@@ -223,6 +251,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 2,
     padding: 16,
+  },
+  modeBadge: {
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  onlineBadge: {
+    backgroundColor: '#DCFCE7',
+  },
+  offlineBadge: {
+    backgroundColor: '#FEF3C7',
+  },
+  modeBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  onlineBadgeText: {
+    color: '#15803D',
+  },
+  offlineBadgeText: {
+    color: '#B45309',
   },
   row: {
     flexDirection: 'row',

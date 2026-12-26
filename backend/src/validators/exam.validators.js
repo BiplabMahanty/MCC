@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const { objectId, paginationFields } = require('./admin/common.validators');
-const { EXAM_TYPES } = require('../models/Exam');
+const { EXAM_TYPES, EXAM_MODES } = require('../models/Exam');
 
 const isoDatetime = z
   .string()
@@ -25,7 +25,29 @@ const examFields = {
   negativeMarking: z.boolean().default(false),
   negativeMarks: z.number().min(0).default(0),
   instructions: z.string().trim().max(3000).default(''),
+  mode: z.enum(EXAM_MODES).default('online'),
+  omrSubmissionDeadline: isoDatetime.nullable().optional(),
+  omrAnswerKey: z.array(z.number().int().min(0).max(3)).max(50).default([]),
 };
+
+function validateOmrConfiguration(value, ctx) {
+  if (value.mode !== 'offline') return;
+  const answerKey = value.omrAnswerKey || [];
+  if (answerKey.length !== 50) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['omrAnswerKey'],
+      message: 'Offline Mahapatra OMR exams require exactly 50 answers (0=A, 1=B, 2=C, 3=D).',
+    });
+  }
+  if (!value.omrSubmissionDeadline) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['omrSubmissionDeadline'],
+      message: 'OMR submission deadline is required for offline exams.',
+    });
+  }
+}
 
 const examCreateSchema = z
   .object(examFields)
@@ -37,7 +59,8 @@ const examCreateSchema = z
   .refine((d) => new Date(d.endTime) > new Date(d.startTime), {
     message: 'endTime must be after startTime.',
     path: ['endTime'],
-  });
+  })
+  .superRefine(validateOmrConfiguration);
 
 const examUpdateSchema = z
   .object(examFields)
@@ -51,7 +74,8 @@ const examUpdateSchema = z
     (d) =>
       !d.startTime || !d.endTime || new Date(d.endTime) > new Date(d.startTime),
     { message: 'endTime must be after startTime.', path: ['endTime'] },
-  );
+  )
+  .superRefine(validateOmrConfiguration);
 
 const examListQuerySchema = z
   .object({

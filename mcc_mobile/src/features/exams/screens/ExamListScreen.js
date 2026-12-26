@@ -93,6 +93,20 @@ function StudentExamCard({ item, onPress }) {
               {item.status?.toUpperCase()}
             </Text>
           </View>
+          {item.mode === 'offline' && (
+            <View style={[styles.sBadge, { backgroundColor: '#FEF3C7' }]}>
+              <Text style={[styles.sBadgeText, { color: '#B45309' }]}>
+                📄 OFFLINE
+              </Text>
+            </View>
+          )}
+          {item.mode === 'online' && (
+            <View style={[styles.sBadge, { backgroundColor: '#DCFCE7' }]}>
+              <Text style={[styles.sBadgeText, { color: '#15803D' }]}>
+                🟢 ONLINE
+              </Text>
+            </View>
+          )}
           {submitted && (
             <View style={[styles.sBadge, { backgroundColor: '#DCFCE7' }]}>
               <Text style={[styles.sBadgeText, { color: colors.dashUp }]}>

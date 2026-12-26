@@ -50,7 +50,6 @@ export default function ExamFormScreen({ navigation, route }) {
   const [errors, setErrors] = useState({});
 
   const batches = useAdminOptions('batches');
-  const subjects = useAdminOptions('subjects');
 
   const role = route.params?.role ?? 'admin';
   const createMutation = useCreateExam(role);
@@ -72,8 +71,10 @@ export default function ExamFormScreen({ navigation, route }) {
       e.totalMarks = 'Enter a number';
     if (!draft.marksPerQuestion || isNaN(Number(draft.marksPerQuestion)))
       e.marksPerQuestion = 'Enter a number';
-    if (!draft.questionSetIds?.length && !draft.questionSetId) e.questionSetId = 'Select at least one question set';
-    if (!draft.questionIds?.length) e.questionSetId = 'Select at least one question';
+    if (!draft.questionSetIds?.length && !draft.questionSetId)
+      e.questionSetId = 'Select at least one question set';
+    if (!draft.questionIds?.length)
+      e.questionSetId = 'Select at least one question';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -87,7 +88,9 @@ export default function ExamFormScreen({ navigation, route }) {
       academicSession: draft.academicSession.trim(),
       batchId: draft.batchId,
       ...(draft.subjectId ? { subjectId: draft.subjectId } : {}),
-      questionSetIds: draft.questionSetIds?.length ? draft.questionSetIds : [draft.questionSetId],
+      questionSetIds: draft.questionSetIds?.length
+        ? draft.questionSetIds
+        : [draft.questionSetId],
       questionIds: draft.questionIds,
       durationMinutes: Number(draft.durationMinutes),
       startTime: toIso(draft.startDate, draft.startTime),
@@ -181,13 +184,6 @@ export default function ExamFormScreen({ navigation, route }) {
           value={draft.batchId}
         />
 
-        <RelationSelectField
-          label="Primary subject (optional)"
-          onChange={(v) => setField('subjectId', v)}
-          options={subjects.data?.data ?? []}
-          value={draft.subjectId}
-        />
-
         <AppInput
           error={errors.durationMinutes}
           keyboardType="numeric"
@@ -267,21 +263,9 @@ export default function ExamFormScreen({ navigation, route }) {
             <Text style={styles.fieldError}>{errors.questionSetId}</Text>
           ) : null}
           <AppButton
-            disabled={!draft.subjectId}
-            label="Create new question"
-            onPress={() =>
-              navigation.navigate('QuestionForm', {
-                initialSubjectId: draft.subjectId,
-                returnTo: 'QuestionSetSelector',
-                role,
-              })
-            }
-          />
-          <AppButton
-            label="Select Question Set"
+            label="Pick questions"
             onPress={() =>
               navigation.navigate('QuestionSetSelector', {
-                subjectId: draft.subjectId,
                 forExam: true,
                 role,
               })

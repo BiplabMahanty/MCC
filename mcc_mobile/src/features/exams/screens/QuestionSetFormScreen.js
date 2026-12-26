@@ -164,17 +164,20 @@ export default function QuestionSetFormScreen({ navigation, route }) {
   const role = route.params?.role ?? 'admin';
   const { id } = route.params ?? {};
   const isEdit = !!id;
+  const initialSubjectId = route.params?.initialSubjectId || '';
+  const initialChapterId = route.params?.initialChapterId || '';
+  const returnTo = route.params?.returnTo;
 
   const { data: existing, isLoading: loadingExisting } = useQuestionSet(isEdit ? id : null, role);
   const { subjects, loading: loadingSubjects } = useSubjects(role);
-  const [selectedSubjectId, setSelectedSubjectId] = useState('');
-  const [selectedChapterId, setSelectedChapterId] = useState('');
+  const [selectedSubjectId, setSelectedSubjectId] = useState(initialSubjectId);
+  const [selectedChapterId, setSelectedChapterId] = useState(initialChapterId);
   const { questions, loading: loadingQuestions } = useQuestions(selectedSubjectId, selectedChapterId, role);
   const [chapters, setChapters] = useState([]);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [questionIds, setQuestionIds] = useState([]);
   const [isActive, setIsActive] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -224,7 +227,20 @@ export default function QuestionSetFormScreen({ navigation, route }) {
         await update.mutateAsync({ id, data: payload });
         Alert.alert('Success', 'Question set updated.');
       } else {
-        await create.mutateAsync(payload);
+        const result = await create.mutateAsync(payload);
+        const createdSet = result?.data ?? result;
+        if (returnTo === 'QuestionSetSelector' && createdSet?._id) {
+          navigation.popTo(
+            'QuestionSetSelector',
+            {
+              createdSetId: createdSet._id,
+              createdSetSubjectId: subjectId,
+              createdSetQuestionIds: questionIds,
+            },
+            { merge: true },
+          );
+          return;
+        }
         Alert.alert('Success', 'Question set created.');
       }
       navigation.goBack();

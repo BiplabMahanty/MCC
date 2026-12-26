@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 import { getCurrentAcademicSession } from '../../../utils/academicSession';
 
 const DEFAULTS = {
@@ -7,6 +13,7 @@ const DEFAULTS = {
   academicSession: getCurrentAcademicSession(),
   batchId: '',
   subjectId: '',
+  subjectIds: [],
   durationMinutes: '',
   startDate: '',
   startTime: '',
@@ -37,7 +44,10 @@ export default function ExamDraftProvider({ children }) {
       if (!iso) return { date: '', time: '' };
       const d = new Date(iso);
       if (isNaN(d.getTime())) return { date: '', time: '' };
-      return { date: d.toISOString().slice(0, 10), time: d.toISOString().slice(11, 16) };
+      return {
+        date: d.toISOString().slice(0, 10),
+        time: d.toISOString().slice(11, 16),
+      };
     }
     const start = splitIso(prefill.startTime);
     const end = splitIso(prefill.endTime);
@@ -47,17 +57,27 @@ export default function ExamDraftProvider({ children }) {
       academicSession: prefill.academicSession ?? '',
       batchId: prefill.batchId ?? '',
       subjectId: prefill.subjectId ?? '',
-      durationMinutes: prefill.durationMinutes ? String(prefill.durationMinutes) : '',
+      subjectIds:
+        prefill.subjectIds ?? (prefill.subjectId ? [prefill.subjectId] : []),
+      durationMinutes: prefill.durationMinutes
+        ? String(prefill.durationMinutes)
+        : '',
       startDate: start.date,
       startTime: start.time,
       endDate: end.date,
       endTime: end.time,
       totalMarks: prefill.totalMarks ? String(prefill.totalMarks) : '',
-      marksPerQuestion: prefill.marksPerQuestion ? String(prefill.marksPerQuestion) : '',
-      negativeMarks: prefill.negativeMarks ? String(prefill.negativeMarks) : '0',
+      marksPerQuestion: prefill.marksPerQuestion
+        ? String(prefill.marksPerQuestion)
+        : '',
+      negativeMarks: prefill.negativeMarks
+        ? String(prefill.negativeMarks)
+        : '0',
       instructions: prefill.instructions ?? '',
       questionSetId: prefill.questionSetId ?? prefill.questionSetIds?.[0] ?? '',
-      questionSetIds: prefill.questionSetIds ?? (prefill.questionSetId ? [prefill.questionSetId] : []),
+      questionSetIds:
+        prefill.questionSetIds ??
+        (prefill.questionSetId ? [prefill.questionSetId] : []),
       questionCount: prefill.questionCount ?? prefill.questions?.length ?? 0,
       questionIds: prefill.questionIds ?? [],
     });
@@ -82,6 +102,7 @@ export default function ExamDraftProvider({ children }) {
 
 export function useExamDraft() {
   const ctx = useContext(ExamDraftContext);
-  if (!ctx) throw new Error('useExamDraft must be used inside ExamDraftProvider');
+  if (!ctx)
+    throw new Error('useExamDraft must be used inside ExamDraftProvider');
   return ctx;
 }

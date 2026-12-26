@@ -112,6 +112,7 @@ const questionListQuerySchema = z
   .object({
     ...paginationFields,
     subjectId: objectId.optional(),
+    questionSetId: objectId.optional(),
     chapterId: objectId.optional(),
     topic: z.string().trim().max(120).optional(),
     difficulty: z.enum(['easy', 'medium', 'hard']).optional(),

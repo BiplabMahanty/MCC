@@ -1,0 +1,160 @@
+{
+  "info": {
+    "_postman_id": "chapter-with-questions-api",
+    "name": "Chapter with Questions API",
+    "description": "API for creating chapters with questions in a single request",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Simple Chapter with One Question",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_ACCESS_TOKEN",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectId\": \"67a1b2c3d4e5f6g7h8i9j0k1\",\n  \"chapterName\": \"Quadratic Equations\",\n  \"chapterCode\": \"QUAD-EQ\",\n  \"chapterDescription\": \"Chapter covering quadratic equations and their solutions\",\n  \"questions\": [\n    {\n      \"topic\": \"Solving Quadratic Equations\",\n      \"difficulty\": \"medium\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"Solve the following quadratic equation:\"\n        },\n        {\n          \"type\": \"formula\",\n          \"value\": \"x^2 - 5x + 6 = 0\"\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = 2 or x = 3\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = 1 or x = 6\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = -2 or x = -3\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = 0 or x = 5\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 0,\n      \"isActive\": true\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:4000/api/admin/chapters-with-questions",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "4000",
+          "path": ["api", "admin", "chapters-with-questions"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. Chapter with Multiple Questions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_ACCESS_TOKEN",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectId\": \"67a1b2c3d4e5f6g7h8i9j0k1\",\n  \"chapterName\": \"Basic Arithmetic\",\n  \"chapterCode\": \"ARITH-01\",\n  \"chapterDescription\": \"Basic arithmetic operations\",\n  \"questions\": [\n    {\n      \"topic\": \"Addition\",\n      \"difficulty\": \"easy\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"What is 5 + 3?\"\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"8\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"7\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"9\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 0,\n      \"isActive\": true\n    },\n    {\n      \"topic\": \"Subtraction\",\n      \"difficulty\": \"easy\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"What is 10 - 4?\"\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"6\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"5\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"7\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 0,\n      \"isActive\": true\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:4000/api/admin/chapters-with-questions",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "4000",
+          "path": ["api", "admin", "chapters-with-questions"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3. Chapter with Formula Options",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_ACCESS_TOKEN",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectId\": \"67a1b2c3d4e5f6g7h8i9j0k1\",\n  \"chapterName\": \"Quadratic Formula\",\n  \"chapterCode\": \"QUAD-FORM\",\n  \"questions\": [\n    {\n      \"topic\": \"Using Quadratic Formula\",\n      \"difficulty\": \"hard\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"Find the roots using the quadratic formula:\"\n        },\n        {\n          \"type\": \"formula\",\n          \"value\": \"2x^2 + 3x - 2 = 0\"\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"formula\",\n              \"value\": \"x = \\\\frac{1}{2}, -2\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"formula\",\n              \"value\": \"x = -\\\\frac{1}{2}, 2\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"formula\",\n              \"value\": \"x = 1, -\\\\frac{3}{2}\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 0,\n      \"isActive\": true\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:4000/api/admin/chapters-with-questions",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "4000",
+          "path": ["api", "admin", "chapters-with-questions"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "4. Chapter with Table Content",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_ACCESS_TOKEN",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectId\": \"67a1b2c3d4e5f6g7h8i9j0k1\",\n  \"chapterName\": \"Trigonometry\",\n  \"chapterCode\": \"TRIG-01\",\n  \"questions\": [\n    {\n      \"topic\": \"Trigonometric Values\",\n      \"difficulty\": \"easy\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"What is the value of sin(30°)?\"\n        },\n        {\n          \"type\": \"table\",\n          \"caption\": \"Standard Trigonometric Values\",\n          \"headers\": [\"Angle\", \"sin\", \"cos\", \"tan\"],\n          \"rows\": [\n            [\"30°\", \"1/2\", \"√3/2\", \"1/√3\"],\n            [\"45°\", \"1/√2\", \"1/√2\", \"1\"],\n            [\"60°\", \"√3/2\", \"1/2\", \"√3\"]\n          ]\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"1/2\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"√3/2\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"1\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 0,\n      \"isActive\": true\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:4000/api/admin/chapters-with-questions",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "4000",
+          "path": ["api", "admin", "chapters-with-questions"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "5. Chapter with Mixed Content Types",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_ACCESS_TOKEN",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectId\": \"67a1b2c3d4e5f6g7h8i9j0k1\",\n  \"chapterName\": \"Advanced Mathematics\",\n  \"chapterCode\": \"ADV-MATH\",\n  \"chapterDescription\": \"Advanced mathematical concepts\",\n  \"questions\": [\n    {\n      \"topic\": \"Complex Equations\",\n      \"difficulty\": \"hard\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"value\": \"Solve the following equation:\"\n        },\n        {\n          \"type\": \"formula\",\n          \"value\": \"\\\\frac{x^2 + 2x + 1}{x + 1} = 5\"\n        },\n        {\n          \"type\": \"text\",\n          \"value\": \"where x ≠ -1\"\n        }\n      ],\n      \"options\": [\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = 4\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = -6\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"x = 4 or x = -6\"\n            }\n          ]\n        },\n        {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"value\": \"No solution\"\n            }\n          ]\n        }\n      ],\n      \"correctOptionIndex\": 2,\n      \"isActive\": true\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:4000/api/admin/chapters-with-questions",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "4000",
+          "path": ["api", "admin", "chapters-with-questions"]
+        }
+      },
+      "response": []
+    }
+  ]
+}

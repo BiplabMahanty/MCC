@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const EXAM_TYPES = ['practice', 'unit_test', 'mid_term', 'final', 'mock'];
 const EXAM_STATUSES = ['draft', 'published', 'cancelled'];
+const EXAM_MODES = ['online', 'offline'];
 
 // Snapshot of a question stored at publish time — correct answer hidden from student APIs
 const snapshotOptionSchema = new mongoose.Schema(
@@ -87,6 +88,14 @@ const examSchema = new mongoose.Schema(
     negativeMarking: { type: Boolean, default: false },
     negativeMarks: { type: Number, default: 0, min: 0 },
     instructions: { type: String, trim: true, maxlength: 3000, default: '' },
+    mode: {
+      type: String,
+      enum: EXAM_MODES,
+      default: 'online',
+      index: true,
+    },
+    omrSubmissionDeadline: { type: Date, default: null },
+    omrAnswerKey: { type: [Number], default: [] },
     status: {
       type: String,
       enum: EXAM_STATUSES,
@@ -136,7 +145,9 @@ const examSchema = new mongoose.Schema(
 examSchema.index({ instituteId: 1, batchId: 1, status: 1, isDeleted: 1 });
 examSchema.index({ instituteId: 1, subjectId: 1, status: 1, isDeleted: 1 });
 examSchema.index({ instituteId: 1, startTime: 1, status: 1, isDeleted: 1 });
+examSchema.index({ instituteId: 1, mode: 1, status: 1, isDeleted: 1 });
 
 module.exports = mongoose.model('Exam', examSchema);
 module.exports.EXAM_TYPES = EXAM_TYPES;
 module.exports.EXAM_STATUSES = EXAM_STATUSES;
+module.exports.EXAM_MODES = EXAM_MODES;

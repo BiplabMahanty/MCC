@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { listQuestionSets } from '../services/examsApi';
 
-export function useQuestionSets(params = {}, role = 'admin') {
+export function useQuestionSets(params = {}, role = 'admin', enabled = true) {
   return useInfiniteQuery({
     queryKey: ['question-sets', params],
     queryFn: ({ pageParam = 1 }) =>
@@ -11,5 +11,6 @@ export function useQuestionSets(params = {}, role = 'admin') {
       return page < totalPages ? page + 1 : undefined;
     },
     initialPageParam: 1,
+    enabled,
   });
 }
