@@ -1,13 +1,25 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import colors from '../../theme/colors';
 
-export default function AppButton({ label, onPress, disabled = false }) {
+export default function AppButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+}) {
+  const unavailable = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: unavailable, busy: loading }}
+      disabled={unavailable}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -15,12 +27,18 @@ export default function AppButton({ label, onPress, disabled = false }) {
         disabled && styles.disabled,
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator color={colors.white} size="small" />
+        ) : null}
+        <Text style={styles.label}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  content: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   button: {
     alignItems: 'center',
     backgroundColor: colors.primary,

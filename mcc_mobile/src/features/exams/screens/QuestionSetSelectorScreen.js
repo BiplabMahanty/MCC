@@ -455,7 +455,12 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
       : selectionBySet;
     const knownQuestionIds = new Set(Object.values(questionPoolBySet).flat());
     const untouchedDraftIds = forExam
-      ? (draft.questionIds || []).filter((id) => !knownQuestionIds.has(id))
+      ? (draft.questionIds || []).filter(
+          (id) =>
+            !knownQuestionIds.has(id) &&
+            (!draft.questionSubjectById?.[id] ||
+              includedSubjectIds.includes(draft.questionSubjectById[id])),
+        )
       : [];
     return [
       ...new Set([
@@ -466,7 +471,15 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
   }
 
   function selectedCountForSubject(id) {
-    const uniqueIds = new Set();
+    const selectedIds = new Set(runtimeSelectedIds());
+    const uniqueIds = new Set(
+      Object.entries(draft.questionSubjectById || {})
+        .filter(
+          ([questionId, subjectId]) =>
+            subjectId === id && selectedIds.has(questionId),
+        )
+        .map(([questionId]) => questionId),
+    );
     knownSets
       .filter(
         (set) =>
@@ -498,11 +511,37 @@ export default function QuestionSetSelectorScreen({ navigation, route }) {
           );
           return;
         }
+        const questionSubjectById = Object.fromEntries(
+          selectedQuestionIds
+            .filter((id) => draft.questionSubjectById?.[id])
+            .map((id) => [id, draft.questionSubjectById[id]]),
+        );
+        const selectedIdSet = new Set(selectedQuestionIds);
+        const setSubjects = new Map(
+          knownSets.map((set) => [
+            set._id,
+            set.subjectId?._id || set.subjectId,
+          ]),
+        );
+        const currentSelections = selectedSetId
+          ? { ...selectionBySet, [selectedSetId]: questionIds }
+          : selectionBySet;
+        for (const setId of selectedSetIds) {
+          const setSubjectId =
+            setId === selectedSetId ? activeSubjectId : setSubjects.get(setId);
+          if (!setSubjectId) continue;
+          for (const id of currentSelections[setId] || []) {
+            if (selectedIdSet.has(id)) {
+              questionSubjectById[id] = setSubjectId;
+            }
+          }
+        }
         setField('questionSetIds', selectedSetIds);
         setField('questionSetId', selectedSetIds[0]);
         setField('subjectIds', includedSubjectIds);
         setField('subjectId', includedSubjectIds[0] || '');
         setField('questionIds', selectedQuestionIds);
+        setField('questionSubjectById', questionSubjectById);
         setField('questionCount', selectedQuestionIds.length);
         navigation.goBack();
       } catch (error) {

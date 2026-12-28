@@ -27,6 +27,7 @@ const DEFAULTS = {
   questionSetIds: [],
   questionCount: 0,
   questionIds: [],
+  questionSubjectById: {},
 };
 
 export const ExamDraftContext = createContext(null);
@@ -80,6 +81,7 @@ export default function ExamDraftProvider({ children }) {
         (prefill.questionSetId ? [prefill.questionSetId] : []),
       questionCount: prefill.questionCount ?? prefill.questions?.length ?? 0,
       questionIds: prefill.questionIds ?? [],
+      questionSubjectById: prefill.questionSubjectById ?? {},
     });
   }, []);
 

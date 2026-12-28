@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 
 import AdminHeader from '../../admin/components/AdminHeader';
+import RelationSelectField from '../../admin/components/RelationSelectField';
 import AppButton from '../../../components/common/AppButton';
 import Loader from '../../../components/common/Loader';
 import Screen from '../../../components/common/Screen';
@@ -53,23 +54,41 @@ function useQuestions(subjectId, chapterId, role = 'admin') {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     if (!subjectId) {
       setQuestions([]);
-      return;
+      setLoading(false);
+      return () => controller.abort();
     }
 
-    setLoading(true);
-    apiRequest(`/${role}/questions?subjectId=${subjectId}&${chapterId ? `chapterId=${chapterId}&` : ''}isActive=true&limit=100`, {
-      auth: true,
-    })
-      .then((res) => {
-        setQuestions(res.data || []);
-      })
-      .catch((err) => {
-        console.error('Failed to fetch questions:', err);
-        setQuestions([]);
-      })
-      .finally(() => setLoading(false));
+    async function loadQuestions() {
+      setLoading(true);
+      setQuestions([]);
+      try {
+        const allQuestions = [];
+        let page = 1;
+        let totalPages = 1;
+        while (page <= totalPages) {
+          const res = await apiRequest(
+            `/${role}/questions?subjectId=${subjectId}&${chapterId ? `chapterId=${chapterId}&` : ''}isActive=true&limit=100&page=${page}`,
+            { auth: true, signal: controller.signal },
+          );
+          allQuestions.push(...(res.data || []));
+          totalPages = res.pagination?.totalPages ?? page;
+          page += 1;
+        }
+        if (!controller.signal.aborted) setQuestions(allQuestions);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch questions:', err);
+          setQuestions([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadQuestions();
+    return () => controller.abort();
   }, [subjectId, chapterId, role]);
 
   return { questions, loading };
@@ -169,7 +188,7 @@ export default function QuestionSetFormScreen({ navigation, route }) {
   const returnTo = route.params?.returnTo;
 
   const { data: existing, isLoading: loadingExisting } = useQuestionSet(isEdit ? id : null, role);
-  const { subjects, loading: loadingSubjects } = useSubjects(role);
+  const { subjects } = useSubjects(role);
   const [selectedSubjectId, setSelectedSubjectId] = useState(initialSubjectId);
   const [selectedChapterId, setSelectedChapterId] = useState(initialChapterId);
   const { questions, loading: loadingQuestions } = useQuestions(selectedSubjectId, selectedChapterId, role);
@@ -257,12 +276,35 @@ export default function QuestionSetFormScreen({ navigation, route }) {
     );
   };
 
+  const changeSubject = (nextSubjectId) => {
+    if (subjectId === nextSubjectId) return;
+    setSubjectId(nextSubjectId);
+    setSelectedSubjectId(nextSubjectId);
+    setSelectedChapterId('');
+    setChapters([]);
+    setQuestionIds([]);
+    setSearchQuery('');
+  };
+
   const filteredQuestions = questions.filter((q) => {
     const preview = (q.preview ?? '').toLowerCase();
     const topic = (q.topic ?? '').toLowerCase();
     const query = searchQuery.toLowerCase();
     return preview.includes(query) || topic.includes(query);
   });
+  const allVisibleSelected =
+    filteredQuestions.length > 0 &&
+    filteredQuestions.every((question) => questionIds.includes(question._id));
+
+  const toggleSelectAll = () => {
+    const visibleIds = filteredQuestions.map((question) => question._id);
+    const visibleIdSet = new Set(visibleIds);
+    setQuestionIds((previous) =>
+      allVisibleSelected
+        ? previous.filter((id) => !visibleIdSet.has(id))
+        : [...new Set([...previous, ...visibleIds])],
+    );
+  };
 
   if (isEdit && loadingExisting) {
     return (
@@ -300,71 +342,39 @@ export default function QuestionSetFormScreen({ navigation, route }) {
         />
       </View>
 
-      {/* Subject */}
-      <View style={styles.field}>
-        <Text style={styles.label}>Subject *</Text>
-        {loadingSubjects ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : subjects.length === 0 ? (
-          <Text style={styles.emptyText}>No subjects available</Text>
-        ) : (
-          <View style={styles.subjectList}>
-            {subjects.map((s) => (
-              <Pressable
-                key={s._id}
-                style={[
-                  styles.subjectChip,
-                  subjectId === s._id && styles.subjectChipActive,
-                ]}
-                onPress={() => {
-                  setSubjectId(s._id);
-                  setSelectedSubjectId(s._id);
-                  setSelectedChapterId('');
-                  setQuestionIds([]);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.subjectChipText,
-                    subjectId === s._id && styles.subjectChipTextActive,
-                  ]}
-                >
-                  {s.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </View>
-
-      {selectedSubjectId && chapters.length > 0 && (
-        <View style={styles.field}>
-          <Text style={styles.label}>Chapter filter</Text>
-          <View style={styles.subjectList}>
-            <Pressable style={[styles.subjectChip, !selectedChapterId && styles.subjectChipActive]} onPress={() => { setSelectedChapterId(''); setQuestionIds([]); }}>
-              <Text style={[styles.subjectChipText, !selectedChapterId && styles.subjectChipTextActive]}>All chapters</Text>
-            </Pressable>
-            {chapters.map((chapter) => (
-              <Pressable key={chapter._id} style={[styles.subjectChip, selectedChapterId === chapter._id && styles.subjectChipActive]} onPress={() => { setSelectedChapterId(chapter._id); setQuestionIds([]); }}>
-                <Text style={[styles.subjectChipText, selectedChapterId === chapter._id && styles.subjectChipTextActive]}>{chapter.name}</Text>
-              </Pressable>
-            ))}
-          </View>
+      <View style={styles.filtersRow}>
+        <View style={styles.filterHalf}>
+          <RelationSelectField
+            label="Subject"
+            value={subjectId}
+            options={subjects}
+            onChange={changeSubject}
+          />
         </View>
-      )}
-
-      {/* Active toggle */}
-      <View style={styles.field}>
-        <Pressable
-          style={styles.checkbox}
-          onPress={() => setIsActive(!isActive)}
-        >
-          <Text style={styles.checkboxBox}>
-            {isActive ? '✓' : ''}
-          </Text>
-          <Text style={styles.checkboxLabel}>Active</Text>
-        </Pressable>
+        <View style={styles.filterHalf}>
+          <RelationSelectField
+            label="Chapter"
+            value={selectedChapterId || 'all'}
+            options={[{ _id: 'all', name: 'All chapters' }, ...chapters]}
+            onChange={(value) =>
+              setSelectedChapterId(value === 'all' ? '' : value)
+            }
+          />
+        </View>
       </View>
+
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: allVisibleSelected, disabled: !filteredQuestions.length || loadingQuestions }}
+        disabled={!filteredQuestions.length || loadingQuestions}
+        onPress={toggleSelectAll}
+        style={styles.selectAllRow}
+      >
+        <Text style={styles.checkboxBox}>{allVisibleSelected ? '✓' : ''}</Text>
+        <Text style={styles.checkboxLabel}>
+          Select all shown ({filteredQuestions.length})
+        </Text>
+      </Pressable>
 
       {/* Questions Header */}
       <View style={styles.field}>
@@ -399,7 +409,7 @@ export default function QuestionSetFormScreen({ navigation, route }) {
   const footerComponent = (
     <View style={styles.footer}>
       <AppButton
-        label={isEdit ? 'Save Changes' : 'Create Set'}
+        label={submitting ? (isEdit ? 'Saving changes...' : 'Creating set...') : isEdit ? 'Save Changes' : 'Create Set'}
         onPress={handleSubmit}
         loading={submitting}
       />
@@ -408,16 +418,16 @@ export default function QuestionSetFormScreen({ navigation, route }) {
 
   if (!selectedSubjectId) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
         <StatusBar style="dark" />
         <View style={styles.container}>
           <AdminHeader
             onBack={navigation.goBack}
             title={isEdit ? 'Edit Question Set' : 'Create Question Set'}
           />
-          <View style={styles.formContainer}>
+          <ScrollView style={styles.questionsList} contentContainerStyle={styles.formContainer}>
             {headerComponent}
-          </View>
+          </ScrollView>
           {footerComponent}
         </View>
       </SafeAreaView>
@@ -425,7 +435,7 @@ export default function QuestionSetFormScreen({ navigation, route }) {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar style="dark" />
       <View style={styles.container}>
         <AdminHeader
@@ -434,11 +444,11 @@ export default function QuestionSetFormScreen({ navigation, route }) {
         />
 
         <FlashList
+          style={styles.questionsList}
           data={filteredQuestions.length > 0 ? filteredQuestions : []}
           estimatedItemSize={80}
           keyExtractor={(item) => item._id}
           ListHeaderComponent={headerComponent}
-          ListFooterComponent={footerComponent}
           ListEmptyComponent={
             <Text style={styles.emptyText}>
               {questions.length === 0
@@ -491,6 +501,8 @@ export default function QuestionSetFormScreen({ navigation, route }) {
           }}
         />
 
+        {footerComponent}
+
         <QuestionPreviewModal
           visible={showPreview}
           question={previewQuestion}
@@ -504,6 +516,7 @@ export default function QuestionSetFormScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   container: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  questionsList: { flex: 1 },
   formContainer: {
     paddingBottom: 16,
     gap: 16,
@@ -527,35 +540,18 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     paddingTop: 10,
   },
-  subjectList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  subjectChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  subjectChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  subjectChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.black,
-  },
-  subjectChipTextActive: {
-    color: colors.white,
-  },
+  filtersRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  filterHalf: { flex: 1, minWidth: 0 },
   checkbox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  selectAllRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 4,
   },
   checkboxBox: {
     width: 20,
@@ -647,8 +643,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: 0,
-    paddingVertical: 16,
-    gap: 16,
+    paddingTop: 10,
+    paddingBottom: 8,
   },
   // Modal styles
   modalOverlay: {
