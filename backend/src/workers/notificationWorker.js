@@ -32,7 +32,7 @@ function startNotificationWorker() {
         await getMessaging().send({ token: device.token,
           notification: { title: item.title, body: item.body },
           data: { notificationId: String(item._id), eventType: item.eventType, examId: String(item.entityId), recipientId: String(item.recipientId) },
-          android: { notification: { tag: String(item._id) } },
+          android: { priority: 'high', notification: { tag: String(item._id), sound: 'default' } },
         });
         item.deliveredDevices.push(String(device._id)); await item.save();
       } catch (error) {

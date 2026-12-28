@@ -13,9 +13,13 @@ export async function unregisterDevice() {
   if (!instance) return;
   try { await request('/devices', { method: 'DELETE', body: { token: await messagingModule.getToken(instance) } }); } finally { await messagingModule.deleteToken(instance); }
 }
-export async function registerDevice() {
+export async function registerDevice({ requestPermission = true } = {}) {
   const instance = messaging();
   if (!instance) return;
-  if (Platform.Version >= 33 && await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS) !== PermissionsAndroid.RESULTS.GRANTED) return;
+  if (Platform.Version >= 33) {
+    const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+    const granted = await PermissionsAndroid.check(permission);
+    if (!granted && (!requestPermission || await PermissionsAndroid.request(permission) !== PermissionsAndroid.RESULTS.GRANTED)) return;
+  }
   await request('/devices', { method: 'POST', body: { token: await messagingModule.getToken(instance) } });
 }

@@ -1,4 +1,3 @@
-import NotificationBell from '../../notifications/NotificationBell';
 import { useQuery } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
@@ -312,7 +311,6 @@ export default function StudentHomeScreen({ navigation }) {
   return (
     <View style={styles.root}>
       <StatusBar style="light" translucent backgroundColor="transparent" />
-      <NotificationBell navigation={navigation} />
 
       <StudentSidebar
         visible={sidebarVisible}
@@ -354,7 +352,7 @@ export default function StudentHomeScreen({ navigation }) {
             {getGreeting()}, {user?.name?.split(' ')[0] ?? 'Student'} 👋
           </Text>
           <Text style={styles.greetingSub}>
-            Here's your learning overview today.
+            Here&apos;s your learning overview today.
           </Text>
         </SafeAreaView>
         <View style={styles.waveBump} />

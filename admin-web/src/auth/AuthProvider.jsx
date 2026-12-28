@@ -7,6 +7,20 @@ function isInvalidRefreshTokenError(error) {
   return code === 'INVALID_REFRESH_TOKEN' || code === 'AUTHENTICATION_REQUIRED';
 }
 
+// React StrictMode can start session restoration twice. Share the request
+// because refresh tokens are rotated after a successful refresh.
+let restorePromise;
+function restoreSession(token) {
+  if (!restorePromise) {
+    restorePromise = authApi.refresh(token).then((data) => {
+      window.__accessToken = data.accessToken;
+      localStorage.setItem('refreshToken', data.refreshToken);
+      return authApi.getMe();
+    }).finally(() => { restorePromise = null; });
+  }
+  return restorePromise;
+}
+
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   // 'loading' | 'ready'
@@ -14,30 +28,28 @@ export default function AuthProvider({ children }) {
 
   // Restore session on mount
   useEffect(() => {
+    let active = true;
     const stored = localStorage.getItem('refreshToken');
     if (!stored) {
       setStatus('ready');
       return;
     }
-    authApi
-      .refresh(stored)
-      .then((data) => {
-        window.__accessToken = data.accessToken;
-        localStorage.setItem('refreshToken', data.refreshToken);
-        return authApi.getMe();
-      })
+    restoreSession(stored)
       .then((me) => {
+        if (!active) return;
         const u = me.user ?? me;
         if (u.role !== 'admin') throw new Error('FORBIDDEN');
         setUser(u);
       })
       .catch((error) => {
+        if (!active) return;
         window.__accessToken = null;
         if (isInvalidRefreshTokenError(error)) {
           localStorage.removeItem('refreshToken');
         }
       })
-      .finally(() => setStatus('ready'));
+      .finally(() => { if (active) setStatus('ready'); });
+    return () => { active = false; };
   }, []);
 
   const login = useCallback(async (phone, password) => {

@@ -76,6 +76,13 @@ const MENU_GROUPS = [
     ],
   },
   {
+    title: 'Notifications',
+    items: [
+      { label: 'Notifications', icon: '\u{1F514}', route: 'Notifications' },
+      { label: 'Notification Settings', icon: '\u2699', route: 'NotificationSettings' },
+    ],
+  },
+  {
     title: 'More',
     items: [{ label: 'More Options', icon: '···', tab: 'TabMore' }],
   },

@@ -36,6 +36,10 @@ const MENU_GROUPS = [
     ],
   },
   {
+    title: 'Notifications',
+    items: [{ label: 'Notifications', icon: '\u{1F514}', route: 'Notifications' }],
+  },
+  {
     title: 'Account',
     items: [{ label: 'My Profile', icon: '●', route: 'StudentProfile' }],
   },
@@ -91,7 +95,7 @@ export default class StudentSidebar extends Component {
   };
 
   render() {
-    const { visible, onClose, user, onLogout } = this.props;
+    const { visible, onClose, user } = this.props;
 
     return (
       <Modal

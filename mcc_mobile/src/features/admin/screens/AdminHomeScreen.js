@@ -1,4 +1,3 @@
-import NotificationBell from '../../notifications/NotificationBell';
 import { ScrollView, StyleSheet, Text, View, Pressable, Dimensions, RefreshControl } from 'react-native';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -117,7 +116,6 @@ export default function AdminHomeScreen({ navigation }) {
   return (
     <View style={styles.root}>
       <StatusBar style="light" translucent backgroundColor="transparent" />
-      <NotificationBell navigation={navigation} />
 
       <AdminSidebar
         visible={sidebarVisible}
@@ -161,7 +159,7 @@ export default function AdminHomeScreen({ navigation }) {
           <View style={styles.greetingRow}>
             <Text style={styles.greeting}>{getGreeting()}, {user?.name?.split(' ')[0] ?? 'Admin'} 👋</Text>
           </View>
-          <Text style={styles.greetingSub}>Here's a quick overview of your institute today.</Text>
+          <Text style={styles.greetingSub}>Here&apos;s a quick overview of your institute today.</Text>
         </SafeAreaView>
         <View style={styles.waveBump} />
       </View>
@@ -238,11 +236,11 @@ export default function AdminHomeScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Today's Classes */}
+        {/* Today&apos;s Classes */}
         <View style={styles.classesSection}>
           <View style={styles.classesSectionHeader}>
             <Text style={styles.classesSectionIcon}>📅</Text>
-            <Text style={styles.classesSectionTitle}>Today's Classes</Text>
+            <Text style={styles.classesSectionTitle}>Today&apos;s Classes</Text>
           </View>
           {classes.length === 0 ? (
             <Text style={styles.emptyText}>No classes scheduled for today.</Text>
@@ -452,7 +450,7 @@ const styles = StyleSheet.create({
   },
   viewExamText: { color: '#fff', fontSize: 12, fontWeight: '800' },
 
-  // Today's Classes
+  // Today&apos;s Classes
   classesSection: {
     backgroundColor: colors.dashCard,
     borderRadius: 14,

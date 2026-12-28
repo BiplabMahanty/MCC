@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { createNavigationContainerRef } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../hooks/useAuth';
@@ -23,6 +23,9 @@ export default function NotificationListener() {
     });
     const refresh = api.onTokenRefresh(instance, token => { if (user) request('/devices', { method: 'POST', body: { token } }).catch(() => {}); });
     if (user) registerDevice().catch(error => console.warn('Push registration failed', error.message));
+    const appState = AppState.addEventListener('change', state => {
+      if (state === 'active' && user) registerDevice({ requestPermission: false }).catch(error => console.warn('Push registration failed', error.message));
+    });
     const timer = setInterval(async () => {
       if (!pending || !user || !notificationNavigation.isReady() || ['ExamEngine', 'StudentExamEngine'].includes(notificationNavigation.getCurrentRoute()?.name)) return;
       const data = pending;
@@ -33,7 +36,7 @@ export default function NotificationListener() {
         notificationNavigation.navigate(data.eventType === 'resultPublished' ? 'StudentExamResult' : 'ExamDetail', { id: data.examId, examId: data.examId, role: 'student' });
       } catch (error) { Alert.alert('Notification unavailable', error.message); }
     }, 1000);
-    return () => { unsubscribe(); foreground(); refresh(); clearInterval(timer); };
+    return () => { unsubscribe(); foreground(); refresh(); appState.remove(); clearInterval(timer); };
   }, [user, client]);
   return null;
 }

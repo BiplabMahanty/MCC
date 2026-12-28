@@ -173,7 +173,7 @@ export default function NotificationsPage() {
 
       {!isLoading && notifications.length === 0 && (
         <EmptyState
-          icon={<Bell size={32} className="text-text-muted" />}
+          icon={Bell}
           title="No notifications"
           description="You have no notifications yet."
         />
