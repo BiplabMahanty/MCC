@@ -48,12 +48,12 @@ router.patch('/:id', requirePermission(PERMISSIONS.EXAM_UPDATE), validate(idPara
 }));
 
 router.post('/:id/publish', requirePermission(PERMISSIONS.EXAM_PUBLISH), validate(idParamsSchema, 'params'), asyncHandler(async (req, res) => {
-  const data = await examPortalService.publishTeacherExam(req.user._id, req.user.instituteId, req.params.id);
+  const data = await examPortalService.publishTeacherExam(req.user._id, req.user.instituteId, req.params.id, req.body?.notifyStudents !== false);
   res.json({ data });
 }));
 
 router.post('/:id/unpublish', requirePermission(PERMISSIONS.EXAM_UNPUBLISH), validate(idParamsSchema, 'params'), asyncHandler(async (req, res) => {
-  const data = await examPortalService.unpublishTeacherExam(req.user._id, req.user.instituteId, req.params.id);
+  const data = await examPortalService.unpublishTeacherExam(req.user._id, req.user.instituteId, req.params.id, req.body?.notifyStudents !== false);
   res.json({ data });
 }));
 

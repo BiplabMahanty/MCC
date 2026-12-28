@@ -76,9 +76,9 @@ async function updateTeacherExam(userId, instituteId, id, input) {
   return adminExamsService.update(instituteId, userId, id, input);
 }
 
-async function publishTeacherExam(userId, instituteId, id) {
+async function publishTeacherExam(userId, instituteId, id, notifyStudents = true) {
   const exam = await getManageExam(userId, instituteId, id);
-  return adminExamsService.publish(instituteId, userId, exam._id);
+  return adminExamsService.publish(instituteId, userId, exam._id, notifyStudents);
 }
 
 async function unpublishTeacherExam(userId, instituteId, id) {

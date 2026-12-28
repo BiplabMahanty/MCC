@@ -1,5 +1,9 @@
 process.env.NODE_ENV = 'test';
 
+jest.mock('../src/models/Institute', () => ({
+  findById: jest.fn(() => ({ lean: jest.fn().mockResolvedValue({ name: 'Test institute' }) })),
+}));
+
 jest.mock('../src/models/User', () => ({
   findOne: jest.fn(),
   findOneAndUpdate: jest.fn(),
@@ -109,7 +113,7 @@ describe('auth service', () => {
           'refreshTokens.$.expiresAt': expect.any(Date),
         },
       },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     expect(session.refreshToken).toBe('plain-refresh-token');
   });

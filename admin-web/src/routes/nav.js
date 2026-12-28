@@ -55,6 +55,7 @@ export const NAV = [
       { label: 'Schedule', path: '/schedule', icon: CalendarDays },
       { label: 'Attendance', path: '/attendance', icon: ClipboardList },
       { label: 'Notifications', path: '/notifications', icon: Bell },
+      { label: 'Notification Settings', path: '/notifications/settings', icon: Bell },
     ],
   },
   {

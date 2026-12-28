@@ -188,7 +188,7 @@ async function update(instituteId, userId, id, input) {
   return safeExam(exam);
 }
 
-async function publish(instituteId, userId, id) {
+async function publish(instituteId, userId, id, notifyStudents = true) {
   const exam = await Exam.findOne({ _id: id, instituteId, isDeleted: false });
   if (!exam) throw new AppError('Exam not found.', 404, 'NOT_FOUND');
   if (exam.status === 'published')
@@ -280,6 +280,7 @@ async function publish(instituteId, userId, id) {
   exam.publishedBy = userId;
   exam.updatedBy = userId;
   await exam.save();
+  if (notifyStudents) await require("../publicationNotifications.service").publish(exam, "examPublished");
   await exam.populate(populateRefs);
   return safeExam(exam);
 }

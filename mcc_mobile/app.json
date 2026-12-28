@@ -17,7 +17,7 @@
       "bundleIdentifier": "com.mahapatra.coaching"
     },
     "android": {
-      "package": "com.mahapatra.coaching"
+      "package": "com.coaching.demo"
     },
     "plugins": [
       "expo-dev-client",

@@ -61,6 +61,7 @@ const publish = [
       req.user.instituteId,
       req.user._id,
       req.params.id,
+      req.body?.notifyStudents !== false,
     );
     res.json({ data });
   }),

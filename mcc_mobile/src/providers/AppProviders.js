@@ -1,3 +1,4 @@
+import NotificationListener, { notificationNavigation } from '../features/notifications/NotificationListener';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -31,7 +32,8 @@ export default function AppProviders({ children }) {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ExamDraftProvider>
-            <NavigationContainer theme={navigationTheme}>
+            <NavigationContainer ref={notificationNavigation} theme={navigationTheme}>
+              <NotificationListener />
               {children}
             </NavigationContainer>
           </ExamDraftProvider>

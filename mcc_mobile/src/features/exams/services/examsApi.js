@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { apiRequest } from '../../../services/apiClient';
 
 function qs(params) {
@@ -34,10 +35,11 @@ export function deleteExam(id, role = 'admin') {
   return apiRequest(`/${role}/exams/${id}`, { method: 'DELETE', auth: true });
 }
 
-export function publishExam(id, role = 'admin') {
+export async function publishExam(id, role = 'admin') {
   return apiRequest(`/${role}/exams/${id}/publish`, {
     method: 'POST',
     auth: true,
+    body: { notifyStudents: await confirmNotification('examPublished') },
   });
 }
 
@@ -110,10 +112,11 @@ export function listExamResults(examId, params, signal) {
   });
 }
 
-export function publishResults(examId, role = 'admin') {
+export async function publishResults(examId, role = 'admin') {
   return apiRequest(role === 'admin' ? `/admin/exams/${examId}/results/publish` : `/teacher/exams/${examId}/results/publish`, {
     method: 'POST',
     auth: true,
+    body: { notifyStudents: await confirmNotification('resultPublished') },
   });
 }
 
@@ -153,4 +156,13 @@ export function getTeacherStudentAnswerReview(examId, studentId, signal) {
 // Question Sets
 export function listQuestionSets(params, role = 'admin') {
   return apiRequest(`/${role}/question-sets${qs(params)}`, { auth: true });
+}
+
+async function confirmNotification(event) {
+  const settings = await apiRequest('/notifications/settings', { auth: true });
+  if (!settings.data.enabled || !settings.data[event]) return false;
+  return new Promise(resolve => Alert.alert('Publish', 'Notify students about this publication?', [
+    { text: 'Publish silently', onPress: () => resolve(false) },
+    { text: 'Notify students', onPress: () => resolve(true) },
+  ], { cancelable: false }));
 }

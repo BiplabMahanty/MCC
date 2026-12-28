@@ -9,6 +9,7 @@ const { connectRedis, disconnectRedis } = require('./config/redis');
 // Start BullMQ worker for exam auto-submit
 require('./workers/examWorker');
 
+let closeNotifications;
 let server;
 let shuttingDown = false;
 
@@ -38,6 +39,7 @@ async function shutdown(signal) {
     await new Promise((resolve) => server.close(resolve));
   }
 
+  if (closeNotifications) await closeNotifications();
   await Promise.allSettled([disconnectMongo(), disconnectRedis()]);
   logger.info('Graceful shutdown complete');
   process.exit(0);
@@ -45,6 +47,7 @@ async function shutdown(signal) {
 
 async function start() {
   await connectInfrastructure();
+  closeNotifications = require("./workers/notificationWorker").startNotificationWorker();
 
   server = app.listen(env.port, '0.0.0.0', (error) => {
     if (error) {

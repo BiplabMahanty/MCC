@@ -73,7 +73,7 @@ async function listExamResults(examId, instituteId, query) {
   };
 }
 
-async function publishResults(examId, instituteId, adminId) {
+async function publishResults(examId, instituteId, adminId, notifyStudents = true) {
   const count = await Result.countDocuments({ examId, instituteId });
   if (count === 0)
     throw new AppError('No results to publish.', 400, 'NO_RESULTS');
@@ -82,6 +82,9 @@ async function publishResults(examId, instituteId, adminId) {
     { examId, instituteId },
     { isPublished: true, publishedAt: new Date(), publishedBy: adminId },
   );
+  const exam = await require("../../models/Exam").findById(examId).lean();
+  const recipients = await Result.find({ examId, instituteId, isPublished: true }).distinct("studentId");
+  if (exam && notifyStudents) await require("../publicationNotifications.service").publish(exam, "resultPublished", recipients);
   return { published: count };
 }
 

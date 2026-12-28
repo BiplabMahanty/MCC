@@ -23,3 +23,8 @@ mobile/ios/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local Firebase configuration and service-account credentials
+mcc_mobile/google-services.json
+**/firebase-service-account*.json
+**/.expo-notification-check/

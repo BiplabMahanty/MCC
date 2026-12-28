@@ -70,7 +70,7 @@ const publishResults = [
   validate(idParamsSchema, 'params'),
   asyncHandler(async (req, res) => {
     await examPortalService.getManageExam(req.user._id, req.user.instituteId, req.params.id);
-    const data = await resultService.publishResults(req.params.id, req.user.instituteId, req.user._id);
+    const data = await resultService.publishResults(req.params.id, req.user.instituteId, req.user._id, req.body?.notifyStudents !== false);
     res.json({ data });
   }),
 ];

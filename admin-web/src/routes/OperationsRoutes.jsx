@@ -1,3 +1,4 @@
+import NotificationSettingsPage from '../pages/notifications/NotificationSettingsPage';
 import { Route } from 'react-router-dom';
 import Soon from '../components/Soon';
 import FeePlansPage from '../pages/fees/FeePlansPage';
@@ -15,6 +16,7 @@ export default function OperationsRoutes() {
       <Route path="/fees/:id" element={<FeePlanDetailPage />} />
       <Route path="/schedule" element={<SchedulePage />} />
       <Route path="/attendance" element={<AttendancePage />} />
+      <Route path="/notifications/settings" element={<NotificationSettingsPage />} />
       <Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/reports" element={<Soon name="Reports" />} />
     </>

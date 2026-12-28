@@ -29,6 +29,7 @@ const publishResults = [
       req.params.id,
       req.user.instituteId,
       req.user._id,
+      req.body?.notifyStudents !== false,
     );
     res.json({ data: result });
   }),

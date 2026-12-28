@@ -1,3 +1,4 @@
+import NotificationBell from '../../notifications/NotificationBell';
 import { ScrollView, StyleSheet, Text, View, Pressable, Dimensions, RefreshControl } from 'react-native';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -116,6 +117,7 @@ export default function AdminHomeScreen({ navigation }) {
   return (
     <View style={styles.root}>
       <StatusBar style="light" translucent backgroundColor="transparent" />
+      <NotificationBell navigation={navigation} />
 
       <AdminSidebar
         visible={sidebarVisible}

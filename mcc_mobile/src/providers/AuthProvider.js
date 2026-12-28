@@ -1,3 +1,4 @@
+import { unregisterDevice } from '../features/notifications/messaging';
 import {
   createContext,
   useCallback,
@@ -202,6 +203,7 @@ export default function AuthProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
+    await unregisterDevice().catch(() => {});
     try {
       const storedRefreshToken = await getRefreshToken();
       if (storedRefreshToken) {

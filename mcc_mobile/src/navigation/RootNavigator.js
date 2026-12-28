@@ -1,3 +1,5 @@
+import NotificationSettingsScreen from '../features/notifications/NotificationSettingsScreen';
+import NotificationsScreen from '../features/notifications/NotificationsScreen';
 import { Text, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -120,6 +122,8 @@ function DashboardStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AdminHome" component={AdminHomeScreen} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       {ADMIN_PUSH_SCREENS}
     </Stack.Navigator>
   );
@@ -262,6 +266,7 @@ export default function RootNavigator() {
     return (
       <Stack.Navigator key={user.role} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen
           name="TeacherProfile"
           component={PortalProfileScreen}
@@ -351,6 +356,7 @@ export default function RootNavigator() {
     return (
       <Stack.Navigator key={user.role} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="StudentHome" component={StudentHomeScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
         <Stack.Screen name="StudentBatch" component={StudentBatchScreen} />
         <Stack.Screen
