@@ -9,11 +9,15 @@ async function enabled(instituteId, event) {
 }
 async function publish(exam, event, recipients) {
   try {
-    if (!await enabled(exam.instituteId, event)) return;
+    if (!await enabled(exam.instituteId, event)) {
+      logger.info({ event, examId: String(exam._id) }, 'Publication notifications disabled by institute settings');
+      return;
+    }
     const filter = { instituteId: exam.instituteId, role: 'student', isActive: true, isDeleted: false };
     if (recipients) filter._id = { $in: recipients };
     else filter['studentProfile.batchId'] = exam.batchId;
     const users = await User.find(filter).select('_id').lean();
+    logger.info({ event, examId: String(exam._id), recipientCount: users.length }, 'Publication notification recipients selected');
     for (const user of users) {
       const eventKey = `${event}-${exam._id}-${user._id}`;
       await Notification.updateOne({ eventKey }, { $setOnInsert: {
@@ -24,6 +28,7 @@ async function publish(exam, event, recipients) {
         type: event === 'examPublished' ? 'exam' : 'result', deliveryStatus: 'pending',
       } }, { upsert: true });
     }
+    logger.info({ event, examId: String(exam._id), recipientCount: users.length }, 'Publication notification history saved; pending push delivery');
   } catch (error) { logger.error({ err: error }, 'Publication notification creation failed'); }
 }
 module.exports = { enabled, publish };

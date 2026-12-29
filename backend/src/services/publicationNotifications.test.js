@@ -1,7 +1,7 @@
 jest.mock('../models/Notification', () => ({ updateOne: jest.fn().mockResolvedValue({}) }));
 jest.mock('../models/NotificationSettings', () => ({ findOne: jest.fn() }));
 jest.mock('../models/User', () => ({ find: jest.fn() }));
-jest.mock('../config/logger', () => ({ error: jest.fn() }));
+jest.mock('../config/logger', () => ({ error: jest.fn(), info: jest.fn() }));
 const Settings = require('../models/NotificationSettings');
 const User = require('../models/User');
 const Notification = require('../models/Notification');

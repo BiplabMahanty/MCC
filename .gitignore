@@ -28,3 +28,4 @@ Thumbs.db
 mcc_mobile/google-services.json
 **/firebase-service-account*.json
 **/.expo-notification-check/
+**/*firebase-adminsdk*.json

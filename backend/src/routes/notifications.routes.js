@@ -19,6 +19,7 @@ router.patch('/settings', authorize('admin'), validate(z.object({ enabled: z.boo
 }));
 router.post('/devices', validate(z.object({ token: z.string().min(20).max(4096) })), asyncHandler(async (req, res) => {
   await Device.findOneAndUpdate({ token: req.body.token }, { userId: req.user._id, instituteId: req.user.instituteId }, { upsert: true });
+  require('../config/logger').info({ role: req.user.role }, 'Push device registered for authenticated account');
   res.json({ data: { registered: true } });
 }));
 router.delete('/devices', validate(z.object({ token: z.string().min(20).max(4096) })), asyncHandler(async (req, res) => {
