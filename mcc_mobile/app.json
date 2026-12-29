@@ -26,7 +26,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Coaching Management System to select question images and diagrams."
+          "photosPermission": "Allow Coaching Management System to select question images and diagrams.",
+          "cameraPermission": "Allow Coaching Management System to photograph question pages and answer keys."
         }
       ],
       "expo-sharing"

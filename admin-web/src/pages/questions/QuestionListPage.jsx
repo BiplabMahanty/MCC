@@ -143,6 +143,7 @@ export default function QuestionListPage() {
             </button>
           ))}
         </div>
+        <Button onClick={() => navigate('/questions/ai')} variant="secondary" size="sm">AI Questions</Button>
         <Button onClick={() => navigate('/questions/new')} className="sm:ml-auto" size="sm">
           <Plus size={16} /> Add Question
         </Button>

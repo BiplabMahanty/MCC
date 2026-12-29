@@ -10,6 +10,7 @@ const { connectRedis, disconnectRedis } = require('./config/redis');
 require('./workers/examWorker');
 
 let closeNotifications;
+let closeAiQuestions;
 let server;
 let shuttingDown = false;
 
@@ -40,6 +41,7 @@ async function shutdown(signal) {
   }
 
   if (closeNotifications) await closeNotifications();
+  if (closeAiQuestions) await closeAiQuestions();
   await Promise.allSettled([disconnectMongo(), disconnectRedis()]);
   logger.info('Graceful shutdown complete');
   process.exit(0);
@@ -48,6 +50,9 @@ async function shutdown(signal) {
 async function start() {
   await connectInfrastructure();
   closeNotifications = require("./workers/notificationWorker").startNotificationWorker();
+  if (require('./config/ai').key) {
+    closeAiQuestions = await require('./workers/aiQuestionWorker').startAiQuestionWorker();
+  }
 
   server = app.listen(env.port, '0.0.0.0', (error) => {
     if (error) {

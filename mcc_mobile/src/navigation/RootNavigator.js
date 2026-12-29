@@ -32,6 +32,9 @@ import {
 import QuestionBankScreen from '../features/questions/screens/QuestionBankScreen';
 import QuestionFormScreen from '../features/questions/screens/QuestionFormScreen';
 import QuestionPreviewScreen from '../features/questions/screens/QuestionPreviewScreen';
+import AiQuestionsScreen from '../features/aiQuestions/screens/AiQuestionsScreen';
+import AiQuestionReviewScreen from '../features/aiQuestions/screens/AiQuestionReviewScreen';
+import AiQuestionHistoryScreen from '../features/aiQuestions/screens/AiQuestionHistoryScreen';
 import ExamListScreen from '../features/exams/screens/ExamListScreen';
 import ExamFormScreen from '../features/exams/screens/ExamFormScreen';
 import QuestionSetSelectorScreen from '../features/exams/screens/QuestionSetSelectorScreen';
@@ -83,6 +86,9 @@ function TabIcon({ emoji, label, focused }) {
 // ── Admin push screens shared across tabs ──────────────────────────────────
 const ADMIN_PUSH_SCREENS = (
   <>
+    <Stack.Screen name="AiQuestions" component={AiQuestionsScreen} />
+    <Stack.Screen name="AiQuestionReview" component={AiQuestionReviewScreen} />
+    <Stack.Screen name="AiQuestionHistory" component={AiQuestionHistoryScreen} />
     <Stack.Screen name="AdminEntityList" component={EntityListScreen} />
     <Stack.Screen name="AdminEntityForm" component={EntityFormScreen} />
     <Stack.Screen name="AdminAnalytics" component={AdminAnalyticsScreen} />

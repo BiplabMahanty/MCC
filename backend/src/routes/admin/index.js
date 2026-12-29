@@ -30,6 +30,7 @@ const profileRoutes = require('./profile.routes');
 const router = express.Router();
 
 router.use(authenticate, authorize(ROLES.ADMIN));
+router.use('/ai/questions', require('./aiQuestions.routes'));
 router.get('/dashboard', asyncHandler(dashboardController.getDashboard));
 router.get('/dashboard-home', asyncHandler(dashboardController.getDashboardHome));
 router.get(

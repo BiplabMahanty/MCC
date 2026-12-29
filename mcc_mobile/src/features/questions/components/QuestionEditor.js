@@ -14,8 +14,10 @@ export default function QuestionEditor({
   subjects,
   chapters,
   onChange,
-  errors,
+  errors = {},
   role = 'admin',
+  assignmentFields,
+  allowUnanswered = false,
 }) {
   function update(field, value) {
     onChange({ ...question, [field]: value });
@@ -35,8 +37,10 @@ export default function QuestionEditor({
       (_, currentIndex) => currentIndex !== index,
     );
     let correctOptionIndex = question.correctOptionIndex;
-    if (index === correctOptionIndex) correctOptionIndex = 0;
-    if (index < correctOptionIndex) correctOptionIndex -= 1;
+    if (index === correctOptionIndex)
+      correctOptionIndex = allowUnanswered ? null : 0;
+    if (correctOptionIndex !== null && index < correctOptionIndex)
+      correctOptionIndex -= 1;
     onChange({ ...question, options, correctOptionIndex });
   }
 
@@ -44,20 +48,26 @@ export default function QuestionEditor({
     <View style={styles.container}>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Question details</Text>
-        <RelationSelectField
-          error={errors.subjectId}
-          label="Subject"
-          onChange={(value) => onChange({ ...question, subjectId: value, chapterId: '' })}
-          options={subjects}
-          value={question.subjectId}
-        />
-        <RelationSelectField
-          error={errors.chapterId}
-          label="Chapter"
-          onChange={(value) => update('chapterId', value)}
-          options={chapters}
-          value={question.chapterId}
-        />
+        {assignmentFields || (
+          <>
+            <RelationSelectField
+              error={errors.subjectId}
+              label="Subject"
+              onChange={(value) =>
+                onChange({ ...question, subjectId: value, chapterId: '' })
+              }
+              options={subjects}
+              value={question.subjectId}
+            />
+            <RelationSelectField
+              error={errors.chapterId}
+              label="Chapter"
+              onChange={(value) => update('chapterId', value)}
+              options={chapters}
+              value={question.chapterId}
+            />
+          </>
+        )}
         <AppInput
           error={errors.topic}
           label="Topic"

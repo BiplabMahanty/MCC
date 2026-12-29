@@ -9,6 +9,7 @@ import colors from '../../../theme/colors';
 import { createProfileImageUpload, updateAdminProfileImage } from '../../portal/services/profileApi';
 
 const ITEMS = [
+  { label: 'AI Questions', icon: '✨', route: 'AiQuestions', params: {} },
   { label: 'Teacher Permissions', icon: '🛡️', route: 'TeacherPermissions', params: {} },
   { label: 'Courses', icon: '📚', route: 'AdminEntityList', params: { entityType: 'courses' } },
   { label: 'Batches', icon: '📅', route: 'AdminEntityList', params: { entityType: 'batches' } },

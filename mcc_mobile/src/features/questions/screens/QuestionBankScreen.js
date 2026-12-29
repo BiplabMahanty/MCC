@@ -14,6 +14,7 @@ import EmptyState from '../../../components/common/EmptyState';
 import ErrorState from '../../../components/common/ErrorState';
 import Loader from '../../../components/common/Loader';
 import Screen from '../../../components/common/Screen';
+import AppButton from '../../../components/common/AppButton';
 import colors from '../../../theme/colors';
 import AdminHeader from '../../admin/components/AdminHeader';
 import FilterBar from '../../admin/components/FilterBar';
@@ -150,6 +151,7 @@ export default function QuestionBankScreen({ navigation, route }) {
           }
           title="Question bank"
         />
+        {admin && <AppButton label="Scan / Generate with AI" onPress={() => navigation.navigate('AiQuestions')} />}
         <FilterBar
           isActive={isActive}
           onActiveChange={setIsActive}

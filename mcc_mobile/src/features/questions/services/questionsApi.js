@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../../services/apiClient';
+import { Platform } from 'react-native';
 
 function queryString(params) {
   const searchParams = new URLSearchParams();
@@ -43,18 +44,24 @@ export function updateQuestion(id, input, role = 'admin') {
 }
 
 export function deleteQuestion(id, role = 'admin') {
-  return apiRequest(`/${role}/questions/${id}`, { method: 'DELETE', auth: true });
+  return apiRequest(`/${role}/questions/${id}`, {
+    method: 'DELETE',
+    auth: true,
+  });
 }
 
 export async function uploadQuestionImage(asset, role = 'admin') {
-  const sourceResponse = await fetch(asset.uri);
-  if (!sourceResponse.ok) {
-    throw new ApiError('Could not read the selected image.', {
-      code: 'IMAGE_READ_FAILED',
-    });
+  let blob;
+  if (Platform.OS === 'web' || !asset.fileSize) {
+    const sourceResponse = await fetch(asset.uri);
+    if (!sourceResponse.ok) {
+      throw new ApiError('Could not read the selected image.', {
+        code: 'IMAGE_READ_FAILED',
+      });
+    }
+    blob = await sourceResponse.blob();
   }
-  const blob = await sourceResponse.blob();
-  const detectedMimeType = asset.mimeType || blob.type || 'image/jpeg';
+  const detectedMimeType = asset.mimeType || blob?.type || 'image/jpeg';
   const mimeType =
     detectedMimeType === 'image/jpg' ? 'image/jpeg' : detectedMimeType;
   const allowedMimeTypes = [
@@ -69,7 +76,13 @@ export async function uploadQuestionImage(asset, role = 'admin') {
     });
   }
   const fileName = asset.fileName || `question-image.${mimeType.split('/')[1]}`;
-  const size = asset.fileSize || blob.size;
+  const size = asset.fileSize || blob?.size;
+  if (!size || size > 5 * 1024 * 1024) {
+    throw new ApiError(
+      'Choose an image no larger than 5 MB. Crop a smaller section if needed.',
+      { code: 'INVALID_FILE_SIZE' },
+    );
+  }
   const signed = await apiRequest(`/${role}/uploads/question-image`, {
     method: 'POST',
     body: { fileName, mimeType, size },
@@ -77,7 +90,9 @@ export async function uploadQuestionImage(asset, role = 'admin') {
   });
   const formData = new FormData();
   Object.entries(signed.data.fields).forEach(([k, v]) => formData.append(k, v));
-  formData.append('file', blob, fileName);
+  if (Platform.OS === 'web') formData.append('file', blob, fileName);
+  else
+    formData.append('file', { uri: asset.uri, name: fileName, type: mimeType });
 
   const upload = await fetch(signed.data.uploadUrl, {
     method: 'POST',

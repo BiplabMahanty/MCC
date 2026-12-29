@@ -380,7 +380,25 @@ async function getForTeacher(instituteId, teacherId, id) {
   );
 }
 
+// A draft owns a stable question id. Retrying a commit can never insert it twice.
+async function createFromAiDraft(instituteId, userId, draftId, input) {
+  const existing = await Question.findOne({ _id: draftId, instituteId });
+  if (existing) return existing;
+  await validateSubject(instituteId, input.subjectId);
+  await validateChapter(instituteId, input.subjectId, input.chapterId);
+  await validateImages(instituteId, input);
+  try {
+    return await Question.create({ ...ownedInput(input), _id: draftId, instituteId, createdBy: userId, updatedBy: userId });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const saved = await Question.findOne({ _id: draftId, instituteId });
+    if (!saved) throw error;
+    return saved;
+  }
+}
+
 module.exports = {
+  createFromAiDraft,
   create,
   createBulkForTeacher,
   createForTeacher,

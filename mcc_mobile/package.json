@@ -35,6 +35,7 @@
     "ios": "expo start --dev-client --ios",
     "ios:dev-build": "expo run:ios",
     "lint": "expo lint",
+    "test:ai": "node --test tests/aiQuestions.test.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "expo-doctor"
