@@ -206,16 +206,16 @@ export default function AiQuestionsPage() {
       </div>
       <div className="bg-white border border-border rounded-xl p-3 text-sm flex justify-between flex-wrap gap-2">
         <span>
-          {usage.data?.model || 'Gemini'} · Estimated monthly usage: $
+          This month’s estimated AI usage: $
           {Number(usage.data?.spentUsd || 0).toFixed(4)} / ${usage.data?.budgetUsd ?? '—'}
         </span>
         <span className="text-text-muted">
-          Reserved: ${Number(usage.data?.reservedUsd || 0).toFixed(4)} · UTC month
+          Reserved for ongoing requests: ${Number(usage.data?.reservedUsd || 0).toFixed(4)} · Limits reset monthly (UTC)
         </span>
       </div>
       {usage.data && !usage.data.configured && (
         <p className="text-error">
-          The backend API key is missing. Configure GEMINI_API_KEY and restart the backend.
+          AI is not configured yet. Contact your system administrator.
         </p>
       )}
       <div className="grid lg:grid-cols-[240px_minmax(0,1fr)] gap-5">

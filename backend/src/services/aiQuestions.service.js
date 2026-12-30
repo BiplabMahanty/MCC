@@ -217,14 +217,10 @@ async function commit(instituteId, userId, jobId, draftIds) {
       });
       continue;
     }
-    if (!draft.reviewed) {
-      results.push({
-        draftId: draft._id,
-        error: 'Review and approve this question first.',
-      });
-      continue;
-    }
-    const parsed = questionCreateSchema.safeParse(draft.question);
+    const parsed = questionCreateSchema.safeParse({
+      ...draft.question,
+      isActive: true,
+    });
     if (!parsed.success) {
       results.push({
         draftId: draft._id,
@@ -407,7 +403,7 @@ async function processJob(id, retryOnTransient = false) {
           content: item.content,
           options: item.options,
           correctOptionIndex: item.correctOptionIndex,
-          isActive: false,
+          isActive: true,
         };
         const warnings = [...item.warnings];
         const text = textOf(question);

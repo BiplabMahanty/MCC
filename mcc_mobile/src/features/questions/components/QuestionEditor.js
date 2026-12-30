@@ -18,6 +18,7 @@ export default function QuestionEditor({
   role = 'admin',
   assignmentFields,
   allowUnanswered = false,
+  showActiveToggle = true,
 }) {
   function update(field, value) {
     onChange({ ...question, [field]: value });
@@ -152,20 +153,22 @@ export default function QuestionEditor({
         ) : null}
       </View>
 
-      <View style={styles.activeRow}>
-        <View style={styles.activeCopy}>
-          <Text style={styles.label}>Active</Text>
-          <Text style={styles.hint}>
-            Only active questions are visible to Teachers.
-          </Text>
+      {showActiveToggle && (
+        <View style={styles.activeRow}>
+          <View style={styles.activeCopy}>
+            <Text style={styles.label}>Active</Text>
+            <Text style={styles.hint}>
+              Only active questions are visible to Teachers.
+            </Text>
+          </View>
+          <Switch
+            onValueChange={(value) => update('isActive', value)}
+            thumbColor={colors.white}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            value={question.isActive}
+          />
         </View>
-        <Switch
-          onValueChange={(value) => update('isActive', value)}
-          thumbColor={colors.white}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          value={question.isActive}
-        />
-      </View>
+      )}
 
       {question.content.length > 0 &&
       question.options.every((option) => option.content.length) ? (

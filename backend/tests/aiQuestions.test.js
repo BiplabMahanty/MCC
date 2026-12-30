@@ -133,16 +133,40 @@ test('chapter must belong to the selected subject and institute', async () => {
     expect.objectContaining({ subjectId, instituteId }),
   );
 });
-test('unreviewed drafts are not committed', async () => {
+test('valid unreviewed drafts commit as active questions', async () => {
   Job.findOne.mockResolvedValue({ status: 'review' });
   Draft.find.mockResolvedValue([
     { _id: draftId, reviewed: false, question: question() },
   ]);
   Question.findOne.mockReturnValue(query(null));
+  Draft.findOneAndUpdate.mockResolvedValue({ _id: draftId });
+  questions.createFromAiDraft.mockResolvedValue({ _id: draftId });
   const result = await service.commit(instituteId, instituteId, jobId, [
     draftId,
   ]);
-  expect(result[0].error).toMatch(/Review/);
+  expect(result).toEqual([{ draftId, questionId: draftId }]);
+  expect(questions.createFromAiDraft).toHaveBeenCalledWith(
+    instituteId,
+    instituteId,
+    draftId,
+    expect.objectContaining({ isActive: true }),
+  );
+});
+test('unreviewed drafts with missing answers still cannot be committed', async () => {
+  Job.findOne.mockResolvedValue({ status: 'review' });
+  Draft.find.mockResolvedValue([
+    {
+      _id: draftId,
+      reviewed: false,
+      question: { ...question(), correctOptionIndex: null },
+    },
+  ]);
+  Question.findOne.mockReturnValue(query(null));
+  const result = await service.commit(instituteId, instituteId, jobId, [
+    draftId,
+  ]);
+  expect(result[0].error).toBeTruthy();
+  expect(Draft.findOneAndUpdate).not.toHaveBeenCalled();
   expect(questions.createFromAiDraft).not.toHaveBeenCalled();
 });
 test('skipped drafts cannot be committed even if previously reviewed', async () => {

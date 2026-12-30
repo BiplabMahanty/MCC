@@ -133,20 +133,19 @@ export default function AiQuestionsScreen({ navigation, route }) {
           />
           <View style={styles.card}>
             <Text style={styles.text}>
-              {usage.data?.model || 'Gemini'} · This month: $
+              This month’s estimated AI usage: $
               {Number(usage.data?.spentUsd || 0).toFixed(4)} / $
               {usage.data?.budgetUsd ?? '—'}
             </Text>
             <Text style={styles.hint}>
-              Estimated API usage. Reserved: $
-              {Number(usage.data?.reservedUsd || 0).toFixed(4)}.
+              Reserved for ongoing requests: $
+              {Number(usage.data?.reservedUsd || 0).toFixed(4)}. Limits reset monthly (UTC).
             </Text>
           </View>
           {usage.error && <Message error>{errorMessage(usage.error)}</Message>}
           {usage.data?.configured === false && (
             <Message error>
-              The backend Gemini key is missing. Configure it on the server and
-              restart the backend.
+              AI is not configured yet. Contact your system administrator.
             </Message>
           )}
           <View style={styles.row}>

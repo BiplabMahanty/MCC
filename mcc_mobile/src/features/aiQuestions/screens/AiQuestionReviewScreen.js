@@ -19,6 +19,7 @@ import AppButton from '../../../components/common/AppButton';
 import AdminHeader from '../../admin/components/AdminHeader';
 import AiAssignmentFields from '../components/AiAssignmentFields';
 import AiDraftReviewModal from '../components/AiDraftReviewModal';
+import QuestionRenderer from '../../questions/components/QuestionRenderer';
 import { Message, SecondaryButton, styles } from '../components/AiUi';
 import { useAiJob, useAiScope, useRefreshAi } from '../hooks/useAiQuestions';
 import {
@@ -26,13 +27,7 @@ import {
   retryAiJob,
   saveAiDraft,
 } from '../services/aiQuestionsApi';
-import {
-  batches,
-  draftStatus,
-  draftTitle,
-  errorMessage,
-  readyToSave,
-} from '../utils';
+import { batches, draftStatus, draftTitle, errorMessage } from '../utils';
 
 export default function AiQuestionReviewScreen({ navigation, route }) {
   const jobId = route.params?.jobId;
@@ -57,12 +52,12 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
   const selected = drafts.filter(
     (d) => selection.includes(d._id) && !d.savedQuestionId && !d.discarded,
   );
-  const ready = drafts.filter(readyToSave);
+  const selectable = drafts.filter((d) => !d.savedQuestionId && !d.discarded);
   usePreventRemove(busy || Boolean(editing), () =>
     Alert.alert(
       'Finish the current action',
       editing
-        ? 'Close the question review before leaving this screen.'
+        ? 'Close the question editor before leaving this screen.'
         : 'Wait for the current save to finish.',
     ),
   );
@@ -136,7 +131,9 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
         setNotice(`Assigned ${count} of ${selected.length} drafts.`);
       }
       setAssigning(false);
-      setNotice(`Assigned ${count} drafts. Review them again before saving.`);
+      setNotice(
+        `Assigned ${count} drafts. They can now be selected and saved.`,
+      );
     });
   }
   if (!admin)
@@ -233,9 +230,9 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
               <View style={styles.card}>
                 <View style={styles.row}>
                   <SecondaryButton
-                    label={`Select ready (${ready.length})`}
+                    label={`Select all (${selectable.length})`}
                     disabled={busy || processing}
-                    onPress={() => setSelection(ready.map((d) => d._id))}
+                    onPress={() => setSelection(selectable.map((d) => d._id))}
                   />
                   <SecondaryButton
                     label="Clear selection"
@@ -261,9 +258,10 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
                   }}
                 />
                 <Text style={styles.hint}>
-                  Review each answer and approve its draft first. New questions
-                  are inactive unless you enable Active while reviewing. Skipped
-                  questions are retained but not saved.
+                  Questions are ready to save without individual approval. Edit
+                  or skip any question if needed. Saved questions are active.
+                  Questions with validation issues need correction before
+                  saving.
                 </Text>
               </View>
             )}
@@ -283,8 +281,12 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
             <Text style={styles.heading}>
               Question {item.originalNumber || '—'}
             </Text>
-            <Text numberOfLines={4} style={styles.text}>
-              {draftTitle(item)}
+            <QuestionRenderer question={item.question} showAnswer />
+            <Text style={styles.text}>
+              {Number.isInteger(item.question.correctOptionIndex) &&
+              item.question.options?.[item.question.correctOptionIndex]
+                ? `Correct answer: ${String.fromCharCode(65 + item.question.correctOptionIndex)}`
+                : 'Correct answer: missing — edit to select an answer.'}
             </Text>
             <Text style={styles.hint}>
               {draftStatus(item)} · {item.warnings.length} warnings ·{' '}
@@ -306,9 +308,7 @@ export default function AiQuestionReviewScreen({ navigation, route }) {
                 />
               )}
               <SecondaryButton
-                label={
-                  item.savedQuestionId ? 'View saved draft' : 'Review / edit'
-                }
+                label={item.savedQuestionId ? 'View saved draft' : 'Edit'}
                 disabled={busy || processing || item.discarded}
                 onPress={() => setEditing(item)}
               />

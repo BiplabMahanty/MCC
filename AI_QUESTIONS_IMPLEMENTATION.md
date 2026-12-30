@@ -36,7 +36,7 @@ Prices are configurable estimates, not a provider invoice. Update rate settings 
 - Use **New alternative** to create a separate one-question job for a selected generated question. The old draft is retained and is not automatically replaced or saved.
 - Drafts persist in MongoDB and are accessible through recent job history. **Save review draft** saves edits and the review acknowledgement. Unsaved local edits must be saved before closing the editor; browser refresh warns when edits are pending.
 - Assign selected drafts to another subject/chapter with the bulk selector; assignments reset review approval. Topic/difficulty and options can be edited per question.
-- **Save selected** commits only reviewed, valid drafts. Unselected drafts stay in the job. New questions are inactive by default; enable the checkbox in review to publish them to the ordinary question bank.
+- **Save selected** commits valid, unskipped drafts without requiring review approval. Unselected drafts stay in the job. The backend always creates committed AI questions as active, including older inactive drafts.
 - **Skip** excludes an unwanted draft without deleting it; **Restore** makes it reviewable again.
 - Saves use batches of at most 100. Every draft owns a stable question `_id`, so retries/double clicks cannot create a second question. Partial saves report individual failures and can be retried. A short commit lease prevents conflicting edits; a crash lease expires after 10 minutes, and already-created questions are reconciled on repeat commit.
 
@@ -71,7 +71,7 @@ Open **More → AI Questions** or **Question Bank → Scan / Generate with AI**.
 
 Photos use JPEG/PNG/WebP up to 5 MB / 40 MP. Native picker cropping is optional and follows the device's controls (iOS can constrain cropping to a square); leave it off for a complete page. Review every uploaded preview. HEIC input needs conversion before scanning. Diagram crops can be attached in the review modal. Native multipart upload now uses a URI/file part; web retains Blob uploads.
 
-Save edits with **Save review draft**, then close the modal, select reviewed questions, and use **Save selected**. Leaving a dirty editor asks whether to discard local edits; previously saved server drafts survive closing/restarting the app. Failed submissions retain the same request ID for retry until input changes. Check history if a connection drops after job creation. Native camera, photo permissions, and real-page extraction still need a device smoke test.
+The mobile list shows complete question content, all options, and the correct answer. Use **Select all** to select unsaved, unskipped questions, then **Save selected**. Valid questions need no individual review approval. **Edit** opens optional editing; **Save changes** persists only edits, and there is no Active toggle. Saved questions become active automatically. Missing answers and validation errors still block committing the affected question. Leaving a dirty editor asks whether to discard local edits; previously saved server drafts survive closing/restarting the app. Failed submissions retain the same request ID for retry until input changes. Check history if a connection drops after job creation. Native camera, photo permissions, and real-page extraction still need a device smoke test.
 
 Mobile checks: `npm run test:ai`, targeted ESLint, and `npx expo export --platform android --output-dir dist/ai-android-check --max-workers 2`.
 

@@ -27,16 +27,13 @@ export function draftTitle(draft) {
 }
 export function readyToSave(draft) {
   return Boolean(
-    draft.reviewed &&
-    !draft.discarded &&
-    !draft.savedQuestionId &&
-    !draft.errors?.length,
+    !draft.discarded && !draft.savedQuestionId && !draft.errors?.length,
   );
 }
 export function draftStatus(draft) {
   if (draft.savedQuestionId) return 'Saved';
   if (draft.discarded) return 'Skipped';
-  return readyToSave(draft) ? 'Ready to save' : 'Needs review';
+  return readyToSave(draft) ? 'Ready to save' : 'Needs correction';
 }
 export function batches(items, size = 100) {
   const result = [];

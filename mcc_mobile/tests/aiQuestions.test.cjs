@@ -74,11 +74,19 @@ test('scan requires a question page and limits images, not the question count', 
     '',
   );
 });
-test('only reviewed, valid, unskipped and unsaved drafts are selected as ready', () => {
+test('valid drafts are ready without review, but invalid, skipped and saved drafts are not', () => {
   const draft = { reviewed: true, errors: [] };
   assert.equal(utils.readyToSave(draft), true);
+  assert.equal(utils.readyToSave({ ...draft, reviewed: false }), true);
+  assert.equal(
+    utils.draftStatus({ ...draft, reviewed: false }),
+    'Ready to save',
+  );
+  assert.equal(
+    utils.draftStatus({ errors: ['Missing answer'] }),
+    'Needs correction',
+  );
   for (const override of [
-    { reviewed: false },
     { errors: ['Missing answer'] },
     { discarded: true },
     { savedQuestionId: 'saved' },

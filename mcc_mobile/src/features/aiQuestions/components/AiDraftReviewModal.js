@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -64,7 +63,7 @@ export default function AiDraftReviewModal({ draft, job, onClose, onSaved }) {
       setNotice(
         result.errors?.length
           ? 'Draft saved. Fix the validation issues before saving to the question bank.'
-          : 'Review draft saved. Close this editor to select and save it to the question bank.',
+          : 'Changes saved. Close this editor to save the question to the question bank.',
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -85,7 +84,7 @@ export default function AiDraftReviewModal({ draft, job, onClose, onSaved }) {
           >
             <View style={styles.row}>
               <SecondaryButton
-                label={dirty ? 'Close (unsaved edits)' : 'Close review'}
+                label={dirty ? 'Close (unsaved edits)' : 'Close editor'}
                 disabled={busy}
                 onPress={close}
               />
@@ -122,6 +121,7 @@ export default function AiDraftReviewModal({ draft, job, onClose, onSaved }) {
                 subjects={[]}
                 chapters={[]}
                 allowUnanswered
+                showActiveToggle={false}
                 role="admin"
                 assignmentFields={
                   <AiAssignmentFields
@@ -171,23 +171,10 @@ export default function AiDraftReviewModal({ draft, job, onClose, onSaved }) {
                     }
                   />
                 )}
-                <View style={styles.row}>
-                  <Switch
-                    value={current.reviewed}
-                    disabled={busy}
-                    onValueChange={(reviewed) => {
-                      setCurrent((value) => ({ ...value, reviewed }));
-                      setDirty(true);
-                    }}
-                  />
-                  <Text style={[styles.text, { flex: 1 }]}>
-                    I checked the question, answer, chapter, and all warnings.
-                  </Text>
-                </View>
                 <AppButton
-                  label="Save review draft"
+                  label="Save changes"
                   loading={saving}
-                  disabled={uploading}
+                  disabled={uploading || !dirty}
                   onPress={save}
                 />
               </>
